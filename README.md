@@ -66,3 +66,15 @@ ORDOSPACE 스프린트 미션 5 제출용 정적 프론트엔드입니다.
 ## 현재 규칙
 
 사용자가 명시적으로 요청하지 않는 한 랜딩 메시지, CTA, 로그인 흐름은 바꾸지 않습니다. 이번 분리는 코드 관리를 위한 작업입니다.
+
+구조를 바꾼 뒤에는 반드시 자동 smoke check를 먼저 실행합니다.
+
+```powershell
+node app/qa/smoke-check.js
+```
+
+배포 상태까지 확인해야 하는 라운드에서는 아래 명령으로 Vercel URL도 확인합니다.
+
+```powershell
+node app/qa/smoke-check.js --url https://ordospace-sprint5.vercel.app/
+```
