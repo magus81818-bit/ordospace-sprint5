@@ -30,17 +30,20 @@ The first deployed version was a single `index.html`. The current version keeps 
   - Role/session service code has been moved out.
   - Room data query and metric helpers have been moved out.
   - Room dashboard widget rendering has been moved out.
+  - Auth screen switching and auth form workflow have been moved out.
   - Room repeated UI helpers have been moved out.
-  - Still contains mixed auth form UI, client/admin/worker screen rendering, and some UI helper logic.
+  - Still contains mixed client/admin/worker screen rendering, global shell UI, QA helpers, and some UI helper logic.
   - Next refactor target: split the remaining logic into `screens/` and `ui/`.
 - `app/services/`
   - Contains `session.service.js`.
   - Handles active role storage, role switching, role-home routing, mock login session creation, and email-to-role resolution.
-  - Future service targets: auth form workflow, approvals, inquiry handling, and project actions.
+  - Future service targets: approvals, inquiry handling, and project actions.
 - `app/router/`
   - Contains `hash-router.js`.
   - Handles hash route transitions such as `#landing`, `#auth`, `#dashboard`, `#inquiry`, role guards, and active navigation state.
 - `app/screens/`
+  - Contains `auth.screen.js`.
+  - Owns login, forgot-password, reset-password, social-login mock entry, and auth view switching.
   - Contains `room-dashboard.screen.js`.
   - Renders the dashboard hub widgets for urgent actions, activity feed, weekly reports, suggestions, and room context labels.
 
