@@ -27,3 +27,19 @@
 ## 구조 검증 원칙
 
 한 번에 많이 옮기지 않습니다. 새 영역으로 이동한 뒤에는 이 점검 목록을 다시 확인합니다.
+
+## 자동 점검 명령
+
+구조를 바꾼 뒤에는 수동 확인 전에 아래 명령을 먼저 실행합니다.
+
+```powershell
+node app/qa/smoke-check.js
+```
+
+배포된 Vercel 화면까지 확인할 때는 아래 명령을 사용합니다.
+
+```powershell
+node app/qa/smoke-check.js --url https://ordospace-sprint5.vercel.app/
+```
+
+이 자동 점검은 랜딩, 로그인, client 주요 화면, admin 홈, worker 홈을 실제 브라우저에서 열어 화면 표시와 주요 렌더 영역을 확인합니다. favicon 404는 실패로 보지 않습니다.
