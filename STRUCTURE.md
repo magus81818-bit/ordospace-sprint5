@@ -24,7 +24,8 @@
   - 역할/세션 서비스는 `app/services/session.service.js`로 1차 분리했다.
   - 방 데이터 조회/집계 helper는 `app/repos/room.repo.js`로 1차 분리했다.
   - 방 대시보드 위젯 렌더링은 `app/screens/room-dashboard.screen.js`로 1차 분리했다.
-  - 아직 auth form UI, client/admin/worker 화면 렌더링, 반복 UI 조립이 섞여 있다.
+  - room 계열 반복 UI helper는 `app/ui/room.ui.js`로 1차 분리했다.
+  - 아직 auth form UI, client/admin/worker 화면 렌더링, 일부 반복 UI 조립이 섞여 있다.
   - 다음 단계에서 이 파일을 `screens/`, `ui/`로 더 나누면 된다.
 
 - `app/router/hash-router.js`
@@ -44,6 +45,10 @@
   - 대시보드 허브의 긴급 조치, 활동 피드, 주간 리포트, 추천 카드, 방 context 표시를 렌더링한다.
   - 데이터 조회는 repo helper를 사용하고, 이 파일은 화면에 그리는 일만 담당한다.
 
+- `app/ui/room.ui.js`
+  - room 계열 화면에서 반복되는 escape, 배지, KPI 카드, 탭, 헤더, cross-link, wrapper helper를 담당한다.
+  - 여러 화면이 같은 작은 UI 조각을 재사용하도록 만드는 1차 분리다.
+
 ## 다음 구조화 순서
 
 1. 완료: `app/main.js`에서 설정값을 `app/config/`로 이동했다.
@@ -52,7 +57,7 @@
 4. 완료: 역할 저장/전환과 mock 로그인 세션 생성을 `app/services/`로 이동했다.
 5. 완료: 방 데이터 조회/집계 helper를 `app/repos/`로 이동했다.
 6. 진행 중: 화면별 렌더 함수를 `app/screens/`로 이동한다. 현재 방 대시보드 위젯 렌더링을 먼저 이동했다.
-7. 다음: 반복 UI 조각을 `app/ui/`로 이동한다.
+7. 진행 중: 반복 UI 조각을 `app/ui/`로 이동한다. 현재 room 계열 반복 helper를 먼저 이동했다.
 
 ## 비유
 
