@@ -25,12 +25,14 @@ The first deployed version was a single `index.html`. The current version keeps 
 
 - `app/main.js`
   - Current static-app behavior layer.
-  - Still contains mixed router, service, repository, screen rendering, and UI helper logic.
-  - Next refactor target: split this file into `router/`, `services/`, `repos/`, `screens/`, and `ui/`.
+  - Router code has been moved out.
+  - Still contains mixed service, repository, screen rendering, and UI helper logic.
+  - Next refactor target: split the remaining logic into `services/`, `repos/`, `screens/`, and `ui/`.
 - `app/services/`
   - Placeholder for business workflows such as login, role switching, approvals, and inquiry handling.
 - `app/router/`
-  - Placeholder for hash route handling such as `#landing`, `#auth`, `#dashboard`, and role screens.
+  - Contains `hash-router.js`.
+  - Handles hash route transitions such as `#landing`, `#auth`, `#dashboard`, `#inquiry`, role guards, and active navigation state.
 
 ### Repo
 

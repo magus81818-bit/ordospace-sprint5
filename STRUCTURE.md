@@ -20,18 +20,23 @@
 
 - `app/main.js`
   - 원래 `index.html` 하단에 있던 앱 동작 코드.
-  - 아직 라우터, 데이터, 서비스, 화면 렌더링이 섞여 있다.
-  - 다음 단계에서 이 파일을 `router/`, `services/`, `repos/`, `screens/`, `ui/`로 나누면 된다.
+  - hash 라우터는 `app/router/hash-router.js`로 1차 분리했다.
+  - 아직 데이터 접근, 서비스, 화면 렌더링, 반복 UI 조립이 섞여 있다.
+  - 다음 단계에서 이 파일을 `services/`, `repos/`, `screens/`, `ui/`로 나누면 된다.
+
+- `app/router/hash-router.js`
+  - `#landing`, `#auth`, `#dashboard`, `#inquiry` 같은 hash 주소를 읽고 보여줄 화면을 결정한다.
+  - 권한 없는 화면 접근을 403 화면으로 보내고, 사이드바/드로어/모바일 탭의 active 상태를 맞춘다.
 
 ## 다음 구조화 순서
 
-1. `app/main.js`에서 설정값을 `app/config/`로 이동한다.
-2. 임시 데이터 배열을 `app/data/`로 이동한다.
-3. hash 화면 전환 로직을 `app/router/`로 이동한다.
-4. 로그인, 역할 전환, 승인 처리 같은 업무 규칙을 `app/services/`로 이동한다.
-5. 데이터 조회/저장 함수를 `app/repos/`로 이동한다.
-6. 화면별 렌더 함수를 `app/screens/`로 이동한다.
-7. 반복 UI 조각을 `app/ui/`로 이동한다.
+1. 완료: `app/main.js`에서 설정값을 `app/config/`로 이동했다.
+2. 완료: 임시 데이터 배열을 `app/data/`로 이동했다.
+3. 완료: hash 화면 전환 로직을 `app/router/`로 이동했다.
+4. 다음: 로그인, 역할 전환, 승인 처리 같은 업무 규칙을 `app/services/`로 이동한다.
+5. 다음: 데이터 조회/저장 함수를 `app/repos/`로 이동한다.
+6. 다음: 화면별 렌더 함수를 `app/screens/`로 이동한다.
+7. 다음: 반복 UI 조각을 `app/ui/`로 이동한다.
 
 ## 비유
 
