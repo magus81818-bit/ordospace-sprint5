@@ -1,6 +1,7 @@
 // SERVICE / SCREEN / UI LAYER - TEMPORARY MIXED FILE
 // 해시 기반 화면 이동은 app/router/hash-router.js로 1차 분리했다.
-// 이 파일에는 아직 역할 UI, localStorage 상태, 화면 렌더링, 반복 UI 조립 코드가 섞여 있다.
+// 역할 저장/전환과 mock 세션 생성은 app/services/session.service.js로 1차 분리했다.
+// 이 파일에는 아직 auth form UI, 화면 렌더링, 반복 UI 조립 코드가 섞여 있다.
 // 다음 단계에서 services, repos, screens, ui로 하나씩 더 이동한다.
 // 기능 변경이 아니라 "어떤 코드가 무엇을 담당하는지 보이게 만드는" 관리 목적의 분리다.
 /* ============== Lucide 초기화 ============== */
@@ -197,24 +198,7 @@ document.querySelectorAll('.dev-btn').forEach(b =>
   b.addEventListener('click', () => { location.hash = b.getAttribute('data-goto'); })
 );
 
-/* ============== [v1.1.0] DEV 역할 스위처 ============== */
-document.querySelectorAll('[data-role-switch]').forEach(b => {
-  b.addEventListener('click', () => {
-    const r = b.getAttribute('data-role-switch');
-    window.ORDO_ROLE = r; // setter가 applyRoleUI 호출
-    // 해당 역할의 홈으로 이동
-    location.hash = ROLE_HOME[r];
-  });
-});
-
-/* ============== [v1.1.0] 워크스페이스 선택 카드 ============== */
-document.querySelectorAll('[data-ws-role]').forEach(b => {
-  b.addEventListener('click', () => {
-    const r = b.getAttribute('data-ws-role');
-    window.ORDO_ROLE = r;
-    location.hash = ROLE_HOME[r];
-  });
-});
+/* Role switch and workspace role selection moved to app/services/session.service.js */
 
 /* ============== [v1.1.0] 403 화면 "내 홈" ============== */
 document.getElementById('forbiddenGoHome')?.addEventListener('click', () => {
@@ -1220,23 +1204,7 @@ document.querySelectorAll('[data-go-my]').forEach(a => {
   a.addEventListener('click', () => { window._goMy = true; });
 });
 
-/* ============== [v2.6.1] 로그인 Role Resolver + Auth Flow ==============
-   프로토타입 전용 이메일 기반 role 해석기. 실서비스에서는 서버의
-   사용자 role 필드 + 초대 토큰 기반으로 대체된다. 규칙 명세:
-
-   1) 이메일 local-part에 'admin' 포함  → admin (ORDO 내부 PM/운영)
-   2) 이메일이 '@ordo.systems'로 끝남   → admin (ORDO 내부 PM/운영)
-   3) local-part에 'worker'/'partner'/'engineer' 포함 → worker (파트너 실무자)
-   4) 그 외                             → client (프로젝트 의뢰 클라이언트)
-*/
-function resolveRoleFromAccount(email){
-  const v = String(email || '').toLowerCase();
-  const local = v.split('@')[0] || '';
-  if (local.includes('admin') || v.endsWith('@ordo.systems')) return 'admin';
-  if (local.includes('worker') || local.includes('partner') || local.includes('engineer')) return 'worker';
-  return 'client';
-}
-
+/* Login role resolver and mock session creation moved to app/services/session.service.js */
 (function initAuthFlow(){
   const loginForm = document.getElementById('authLoginForm');
   const forgotForm = document.getElementById('authForgotForm');
@@ -1300,26 +1268,6 @@ function resolveRoleFromAccount(email){
     icon?.classList.toggle('hidden', on);
   }
 
-  function moveToRoute(route) {
-    const nextHash = '#' + route;
-    if (location.hash === nextHash) navigate(nextHash);
-    else location.hash = route;
-  }
-
-  function completeMockLogin(email, resolvedRole, multi) {
-    if (multi) {
-      window._mockUserRoles = ['admin','client','worker'];
-      window._ordoSession = { email, roles: window._mockUserRoles };
-      window.ORDO_ROLE = resolvedRole;
-      const hasWorkspaceScreen = !!document.getElementById('screen-select-workspace');
-      moveToRoute(hasWorkspaceScreen ? 'select-workspace' : (ROLE_HOME[resolvedRole] || 'dashboard'));
-      return;
-    }
-    window._ordoSession = { email, roles: [resolvedRole] };
-    window.ORDO_ROLE = resolvedRole;
-    moveToRoute(ROLE_HOME[resolvedRole] || 'dashboard');
-  }
-
   loginForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!loginForm.checkValidity()) {
@@ -1335,9 +1283,9 @@ function resolveRoleFromAccount(email){
         setLoginLoading(false);
         return;
       }
-      const resolvedRole = resolveRoleFromAccount(email);
+      const resolvedRole = window.ORDO_SESSION_SERVICE.resolveRoleFromAccount(email);
       const multi = document.getElementById('devMultiRoleToggle')?.checked;
-      completeMockLogin(email, resolvedRole, multi);
+      window.ORDO_SESSION_SERVICE.completeMockLogin(email, resolvedRole, multi);
       setLoginLoading(false);
     }, 800);
   });
@@ -1430,9 +1378,9 @@ function resolveRoleFromAccount(email){
       const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typedEmail)
         ? typedEmail
         : `client@${provider}.demo`;
-      const resolvedRole = resolveRoleFromAccount(email);
+      const resolvedRole = window.ORDO_SESSION_SERVICE.resolveRoleFromAccount(email);
       const multi = document.getElementById('devMultiRoleToggle')?.checked;
-      completeMockLogin(email, resolvedRole, multi);
+      window.ORDO_SESSION_SERVICE.completeMockLogin(email, resolvedRole, multi);
       window.ordoToast?.(provider === 'naver' ? '네이버 계정으로 로그인했습니다' : 'Google 계정으로 로그인했습니다', 'ok');
     });
   });
