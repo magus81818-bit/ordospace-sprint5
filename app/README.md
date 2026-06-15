@@ -28,13 +28,14 @@ Already split out:
 - Room repo helpers: `repos/room.repo.js`
 - Dashboard screen widgets: `screens/room-dashboard.screen.js`
 - Auth screen workflow: `screens/auth.screen.js`
+- Client workspace screens: `screens/client-workspace.screen.js`
 - Room UI helpers: `ui/room.ui.js`
 
 Still in `main.js`:
 
-- Client/admin/worker screen renderers
+- Admin/worker screen renderers
 - Global shell UI wiring
 - Some one-off UI handlers
 - QA helper code
 
-Next cleanup target: extract client-facing screen renderers into `screens/client.screen.js` or similarly focused screen files.
+No additional split is required for the current Sprint 5 landing-page submission. The next useful cleanup would be admin/worker screens, but only when those areas become active product scope.
