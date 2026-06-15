@@ -1,19 +1,40 @@
 # app
 
-ORDOSPACE 구조화 작업의 앱 코드 영역이다.
+This folder is the structured source area for the ORDOSPACE Sprint 5 static prototype.
 
-현재는 단계별 분리 중이라 `main.js`에 아직 많은 코드가 남아 있다. 라우터는 `router/hash-router.js`로, 역할/세션 서비스는 `services/session.service.js`로, 방 데이터 조회/집계 helper는 `repos/room.repo.js`로, 방 대시보드 위젯 렌더링은 `screens/room-dashboard.screen.js`로, room 반복 UI helper는 `ui/room.ui.js`로 먼저 옮겼고, 이후 작업의 목표는 남은 화면 렌더링과 반복 UI 조립 코드를 아래 폴더들로 더 나누는 것이다.
+The public page still runs as a static HTML app, but code is being separated by responsibility so future dashboard work does not require editing one giant script.
 
-| 폴더 | 역할 | 비유 |
+| Folder | Responsibility | Simple Meaning |
 |---|---|---|
-| `config/` | 메뉴, 권한, 디자인 토큰, 문구 같은 설정 | 운영표 |
-| `data/` | 샘플 데이터와 초기 데이터 | 임시 장부 |
-| `domain/` | Role, Project, Approval 같은 핵심 개념 | 용어 사전 |
-| `layout/` | 헤더, 사이드바, 모바일 드로어 | 건물 골조 |
-| `repos/` | mock 데이터 조회, 집계, 정렬 helper | 창고 직원 |
-| `router/` | hash route와 화면 전환, active navigation 동기화 | 안내 표지판 |
-| `screens/` | 사용자가 보는 큰 화면과 화면별 렌더링 | 방 |
-| `services/` | 역할/세션, 로그인, 승인 같은 업무 규칙 | 담당 직원 |
-| `styles/` | CSS와 화면 외형 | 인테리어 |
-| `ui/` | 버튼, 카드, 배지, 탭, wrapper 등 반복 부품 | 레고 블록 |
-| `qa/` | 배포/화면 확인 체크리스트 | 점검표 |
+| `config/` | Roles, menus, route labels, copy constants, Tailwind tokens | Operating rules |
+| `data/` | Local sample data | Temporary storage |
+| `domain/` | Future domain concepts such as Role, Project, Approval | Vocabulary |
+| `layout/` | Future shell layout pieces | Building frame |
+| `repos/` | Mock-data lookup, sorting, metrics, and future API replacement point | Data desk |
+| `router/` | Hash route changes, visible screen switching, active navigation state | Guide signs |
+| `screens/` | User-visible page/screen workflows | Rooms |
+| `services/` | Business-flow helpers such as role/session/login routing | Staff logic |
+| `styles/` | CSS presentation | Interior finish |
+| `ui/` | Reusable visual fragments like badges, cards, tabs, wrappers | Lego blocks |
+| `qa/` | Manual smoke-check notes | Inspection list |
+
+## Current State
+
+Already split out:
+
+- Router: `router/hash-router.js`
+- Session service: `services/session.service.js`
+- Room data: `data/room.data.js`
+- Room repo helpers: `repos/room.repo.js`
+- Dashboard screen widgets: `screens/room-dashboard.screen.js`
+- Auth screen workflow: `screens/auth.screen.js`
+- Room UI helpers: `ui/room.ui.js`
+
+Still in `main.js`:
+
+- Client/admin/worker screen renderers
+- Global shell UI wiring
+- Some one-off UI handlers
+- QA helper code
+
+Next cleanup target: extract client-facing screen renderers into `screens/client.screen.js` or similarly focused screen files.
