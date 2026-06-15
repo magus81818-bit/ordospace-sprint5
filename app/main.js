@@ -1,12 +1,13 @@
 // SERVICE / SCREEN / UI LAYER - TEMPORARY MIXED FILE
-// 해시 기반 화면 이동은 app/router/hash-router.js로 1차 분리했다.
-// 역할 저장/전환과 mock 세션 생성은 app/services/session.service.js로 1차 분리했다.
-// 방 데이터 조회/집계 helper는 app/repos/room.repo.js로 1차 분리했다.
-// 방 대시보드 위젯 렌더링은 app/screens/room-dashboard.screen.js로 1차 분리했다.
-// room 계열 반복 UI helper는 app/ui/room.ui.js로 1차 분리했다.
-// 이 파일에는 아직 auth form UI, client/admin/worker 화면 렌더링, 일부 반복 UI 조립 코드가 섞여 있다.
-// 다음 단계에서 services, repos, screens, ui로 하나씩 더 이동한다.
-// 기능 변경이 아니라 "어떤 코드가 무엇을 담당하는지 보이게 만드는" 관리 목적의 분리다.
+// Router config moved to app/router/hash-router.js.
+// Role/session helpers moved to app/services/session.service.js.
+// Room data moved to app/data/room.data.js.
+// Room data query helpers moved to app/repos/room.repo.js.
+// Room dashboard renderers moved to app/screens/room-dashboard.screen.js.
+// Auth view/form workflow moved to app/screens/auth.screen.js.
+// Room repeated UI helpers moved to app/ui/room.ui.js.
+// This file still owns client/admin/worker screen rendering, global shell UI, and QA helpers.
+// Goal: keep splitting by ownership without changing behavior.
 /* ============== Lucide 초기화 ============== */
 function refreshIcons(){ if (window.lucide) lucide.createIcons(); }
 refreshIcons();
@@ -297,61 +298,7 @@ document.getElementById('forbiddenGoHome')?.addEventListener('click', () => {
   window._ordoSetTheme = (v) => { localStorage.setItem(THEME_KEY, v); applyTheme(v); };
 })();
 
-/* ============== [v2.6.1] Auth View State Machine ============== */
-const AUTH_VIEWS = ['login', 'forgot', 'forgot-sent', 'reset', 'reset-done'];
-let authCurrentView = 'login';
-window.authCurrentView = authCurrentView;
-
-function focusAuthView(viewEl) {
-  const target = viewEl?.querySelector('input:not([type="hidden"]), button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])');
-  if (!target) return;
-  setTimeout(() => {
-    const active = document.activeElement;
-    if (active && active !== document.body && active !== document.documentElement) return;
-    target.focus({ preventScroll: true });
-  }, 120);
-}
-
-function switchAuthView(next, data = {}) {
-  if (!AUTH_VIEWS.includes(next)) return;
-  const root = document.getElementById('screen-auth');
-  if (!root) return;
-  const currentEl = root.querySelector('.auth-view.is-active');
-  const nextEl = root.querySelector('[data-auth-view="' + next + '"]');
-  if (!nextEl) return;
-
-  if (data.email) {
-    const sentEmail = document.getElementById('authSentEmail');
-    if (sentEmail) sentEmail.textContent = data.email;
-  }
-
-  root.querySelectorAll('.auth-view').forEach(view => {
-    if (view === nextEl) {
-      view.classList.add('is-active');
-      view.classList.remove('is-leaving');
-    } else if (view === currentEl) {
-      view.classList.remove('is-active');
-      view.classList.add('is-leaving');
-      setTimeout(() => view.classList.remove('is-leaving'), 220);
-    } else {
-      view.classList.remove('is-active', 'is-leaving');
-    }
-  });
-
-  authCurrentView = next;
-  window.authCurrentView = authCurrentView;
-  focusAuthView(nextEl);
-  refreshIcons();
-}
-window.switchAuthView = switchAuthView;
-
-function hasAuthResetToken() {
-  return new URLSearchParams(location.search).has('reset_token') || /reset_token=/.test(location.hash || '');
-}
-window.syncAuthRoute = function syncAuthRoute() {
-  if ((location.hash || '').replace('#','').split('?')[0] !== 'auth') return;
-  switchAuthView(hasAuthResetToken() ? 'reset' : 'login');
-};
+/* Auth screen state machine moved to app/screens/auth.screen.js */
 
 /* ============== [v2.5.0] 대시보드 Work Card 렌더 ============== */
 /* Room dashboard screen renderers moved to app/screens/room-dashboard.screen.js */
@@ -695,199 +642,7 @@ document.querySelectorAll('[data-go-my]').forEach(a => {
   a.addEventListener('click', () => { window._goMy = true; });
 });
 
-/* Login role resolver and mock session creation moved to app/services/session.service.js */
-(function initAuthFlow(){
-  const loginForm = document.getElementById('authLoginForm');
-  const forgotForm = document.getElementById('authForgotForm');
-  const resetForm = document.getElementById('authResetForm');
-  const loginEmail = document.getElementById('loginEmail');
-  const forgotEmail = document.getElementById('forgotEmail');
-  const resetPw = document.getElementById('resetPw');
-  const resetPwConfirm = document.getElementById('resetPwConfirm');
-  const loginError = document.getElementById('authLoginError');
-  const resendBtn = document.getElementById('authResendBtn');
-  let forgotEmailValue = '';
-  let resendTimer = null;
-
-  const DEV_EMAIL = 'ceo@techcompus.co.kr';
-  const syncDevPrefill = () => {
-    if (!loginEmail) return;
-    const devOn = document.body.classList.contains('dev-mode-on');
-    if (devOn && !String(loginEmail.value || '').trim()) {
-      loginEmail.value = DEV_EMAIL;
-      loginEmail.dataset.devPrefilled = '1';
-    }
-    if (!devOn && loginEmail.dataset.devPrefilled === '1') {
-      loginEmail.value = '';
-      delete loginEmail.dataset.devPrefilled;
-    }
-  };
-  loginEmail?.addEventListener('input', () => {
-    if (loginEmail.dataset.devPrefilled === '1' && loginEmail.value !== DEV_EMAIL) delete loginEmail.dataset.devPrefilled;
-  });
-  syncDevPrefill();
-  new MutationObserver(syncDevPrefill).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-
-  document.querySelectorAll('[data-auth-go-view]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const next = btn.getAttribute('data-auth-go-view');
-      if (next === 'forgot' && loginEmail && forgotEmail && loginEmail.value) forgotEmail.value = loginEmail.value;
-      switchAuthView(next || 'login');
-    });
-  });
-
-  document.querySelectorAll('[data-password-toggle]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const input = document.getElementById(btn.getAttribute('data-password-toggle'));
-      if (!input) return;
-      const show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      btn.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 표시');
-      btn.innerHTML = '<i data-lucide="' + (show ? 'eye-off' : 'eye') + '" class="w-4 h-4"></i>';
-      refreshIcons();
-    });
-  });
-
-  function setLoginLoading(on) {
-    const submit = document.getElementById('authLoginSubmit');
-    const label = submit?.querySelector('[data-auth-login-label]');
-    const spinner = submit?.querySelector('[data-auth-login-spinner]');
-    const icon = submit?.querySelector('.auth-submit-icon');
-    if (submit) submit.disabled = on;
-    if (label) label.textContent = on ? '확인 중' : '로그인';
-    spinner?.classList.toggle('hidden', !on);
-    icon?.classList.toggle('hidden', on);
-  }
-
-  loginForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!loginForm.checkValidity()) {
-      loginForm.reportValidity?.();
-      return;
-    }
-    loginError?.classList.add('hidden');
-    setLoginLoading(true);
-    const email = loginEmail?.value || 'demo@ordo.systems';
-    setTimeout(() => {
-      if (/fail|wrong|invalid/i.test(email)) {
-        loginError?.classList.remove('hidden');
-        setLoginLoading(false);
-        return;
-      }
-      const resolvedRole = window.ORDO_SESSION_SERVICE.resolveRoleFromAccount(email);
-      const multi = document.getElementById('devMultiRoleToggle')?.checked;
-      window.ORDO_SESSION_SERVICE.completeMockLogin(email, resolvedRole, multi);
-      setLoginLoading(false);
-    }, 800);
-  });
-
-  function startAuthResendCooldown(seconds = 60) {
-    if (!resendBtn) return;
-    if (resendTimer) clearInterval(resendTimer);
-    let remain = seconds;
-    resendBtn.disabled = true;
-    resendBtn.textContent = remain + '초 후 다시 보내기';
-    resendTimer = setInterval(() => {
-      remain -= 1;
-      if (remain <= 0) {
-        clearInterval(resendTimer);
-        resendTimer = null;
-        resendBtn.disabled = false;
-        resendBtn.textContent = '다시 보내기';
-      } else {
-        resendBtn.textContent = remain + '초 후 다시 보내기';
-      }
-    }, 1000);
-  }
-  window.startAuthResendCooldown = startAuthResendCooldown;
-
-  function handleForgotSubmit(e) {
-    e?.preventDefault?.();
-    if (!forgotForm?.checkValidity()) {
-      forgotForm?.reportValidity?.();
-      return;
-    }
-    forgotEmailValue = forgotEmail?.value || 'name@company.com';
-    switchAuthView('forgot-sent', { email: forgotEmailValue });
-    startAuthResendCooldown(60);
-  }
-  forgotForm?.addEventListener('submit', handleForgotSubmit);
-  document.getElementById('authForgotSubmit')?.addEventListener('click', handleForgotSubmit);
-
-  resendBtn?.addEventListener('click', () => {
-    window.ordoToast?.('재설정 링크를 다시 보냈습니다', 'ok');
-    startAuthResendCooldown(60);
-  });
-
-  document.getElementById('authResetDevBtn')?.addEventListener('click', () => switchAuthView('reset'));
-  document.getElementById('authDoneLoginBtn')?.addEventListener('click', () => switchAuthView('login'));
-
-  function setRule(el, pass) {
-    el?.classList.toggle('auth-rule-ok', pass);
-    el?.classList.toggle('auth-rule-muted', !pass);
-  }
-
-  function updateResetValidation() {
-    const pw = resetPw?.value || '';
-    const confirm = resetPwConfirm?.value || '';
-    const passLength = pw.length >= 8;
-    const passCombo = /[A-Za-z]/.test(pw) && /\d/.test(pw);
-    const match = !!confirm && pw === confirm;
-    setRule(document.getElementById('resetRuleLength'), passLength);
-    setRule(document.getElementById('resetRuleCombo'), passCombo);
-    const feedback = document.getElementById('resetMatchFeedback');
-    if (feedback) {
-      if (!confirm) {
-        feedback.textContent = '비밀번호 확인을 입력하세요.';
-        feedback.className = 'mt-2 text-[12px] text-white/35';
-      } else if (match) {
-        feedback.textContent = '비밀번호가 일치합니다.';
-        feedback.className = 'mt-2 text-[12px] text-[#6EE7B7]';
-      } else {
-        feedback.textContent = '비밀번호가 일치하지 않습니다.';
-        feedback.className = 'mt-2 text-[12px] text-[#F87171]';
-      }
-    }
-    return passLength && passCombo && match;
-  }
-  window.updateAuthResetValidation = updateResetValidation;
-  resetPw?.addEventListener('input', updateResetValidation);
-  resetPwConfirm?.addEventListener('input', updateResetValidation);
-
-  function handleResetSubmit(e) {
-    e?.preventDefault?.();
-    if (!updateResetValidation()) return;
-    switchAuthView('reset-done');
-  }
-  resetForm?.addEventListener('submit', handleResetSubmit);
-  document.getElementById('authResetSubmit')?.addEventListener('click', handleResetSubmit);
-
-  document.querySelectorAll('[data-social-login]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const provider = btn.getAttribute('data-social-login') || 'social';
-      const typedEmail = String(loginEmail?.value || '').trim();
-      const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typedEmail)
-        ? typedEmail
-        : `client@${provider}.demo`;
-      const resolvedRole = window.ORDO_SESSION_SERVICE.resolveRoleFromAccount(email);
-      const multi = document.getElementById('devMultiRoleToggle')?.checked;
-      window.ORDO_SESSION_SERVICE.completeMockLogin(email, resolvedRole, multi);
-      window.ordoToast?.(provider === 'naver' ? '네이버 계정으로 로그인했습니다' : 'Google 계정으로 로그인했습니다', 'ok');
-    });
-  });
-  document.querySelectorAll('a[data-coming-soon], a[href="#coming-soon"]').forEach(link => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      window.ordoToast?.('준비 중입니다', 'warn');
-    });
-  });
-
-  if (hasAuthResetToken()) switchAuthView('reset');
-  window.addEventListener('hashchange', () => {
-    const raw = (location.hash || '').replace('#','').split('?')[0];
-    if (raw === 'auth') switchAuthView(hasAuthResetToken() ? 'reset' : 'login');
-  });
-})();
+/* Auth form workflow moved to app/screens/auth.screen.js */
 
 /* [v2.1.0 — T8] 파트너 상세 시트 (읽기 전용) */
 window.openPartnerDetailSheet = function(name){
