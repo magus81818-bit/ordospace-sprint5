@@ -13,6 +13,8 @@
 
 - `app/data/`
   - 정적 프로토타입에서 쓰는 로컬 목업/샘플 데이터를 둡니다.
+  - `room.data.js`: 룸 대시보드 기준 데이터를 둡니다.
+  - `workspace.data.js`: 리포트, 문서, 관리자/작업자, ModuleCard 샘플 데이터를 둡니다.
 
 - `app/repos/`
   - 목업 데이터 조회와 집계 보조 함수를 둡니다.
@@ -36,7 +38,7 @@
 
 - `app/main.js`
   - 아직 남아 있는 임시 혼합 레이어입니다.
-  - 이미 분리된 영역: config, data, router, session service, room repo helper, room dashboard widget, room UI helper, auth workflow, client workspace screen.
+  - 이미 분리된 영역: config, room/workspace data, router, session service, room repo helper, room dashboard widget, room UI helper, auth workflow, client workspace screen.
   - 아직 남은 영역: 관리자/작업자 화면 렌더링, 전역 셸 UI 연결, 일부 일회성 UI handler, QA 보조 코드.
 
 ## 분리 순서
@@ -51,7 +53,7 @@
 8. 완료: 인증 화면/폼 흐름을 `app/screens/auth.screen.js`로 이동.
 9. 완료: 클라이언트 대시보드/프로젝트/승인 렌더링을 `app/screens/client-workspace.screen.js`로 이동.
 
-스프린트 5 제출 기준으로는 추가 구조화 라운드가 필요하지 않습니다. 관리자/작업자 화면 분리는 해당 대시보드가 실제 제품 범위로 커질 때 진행하면 됩니다.
+현재 구조화 라운드는 제출용 랜딩 동작을 유지하면서 `main.js`의 실제 코드 덩어리를 줄이는 작업입니다. 다음 분리 후보는 관리자/작업자 화면 렌더링과 공통 셸/UI helper입니다.
 
 ## 안전 규칙
 

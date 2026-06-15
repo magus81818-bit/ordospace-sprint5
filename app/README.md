@@ -25,6 +25,7 @@
 - 라우터: `router/hash-router.js`
 - 세션 서비스: `services/session.service.js`
 - 룸 데이터: `data/room.data.js`
+- 워크스페이스 샘플 데이터: `data/workspace.data.js`
 - 룸 repo 보조 함수: `repos/room.repo.js`
 - 대시보드 화면 위젯: `screens/room-dashboard.screen.js`
 - 인증 화면 흐름: `screens/auth.screen.js`
@@ -38,4 +39,4 @@
 - 일부 일회성 UI handler
 - QA 보조 코드
 
-현재 스프린트 5 랜딩 페이지 제출 기준으로는 추가 분리가 필요하지 않습니다. 다음에 의미 있는 정리는 관리자/작업자 화면 분리지만, 해당 영역이 실제 제품 범위가 될 때 진행하면 됩니다.
+현재 구조화 라운드는 `main.js`에 남은 실제 코드 덩어리를 줄이는 방향으로 진행합니다. 데이터는 먼저 `data/workspace.data.js`로 분리했고, 다음 단계는 관리자/작업자 화면 렌더링과 공통 셸/UI helper 분리입니다.
