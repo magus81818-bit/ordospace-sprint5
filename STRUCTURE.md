@@ -1,58 +1,58 @@
-# ORDOSPACE Structured Source
+# ORDOSPACE 구조화된 소스
 
-This project started as one deployable `index.html`. The current work keeps the same landing page and CTA behavior, but separates code by ownership so the next dashboard updates can be managed safely.
+이 프로젝트는 하나의 `index.html`로 배포 가능한 형태에서 시작했습니다. 현재 작업은 같은 랜딩 페이지와 CTA 동작을 유지하면서, 이후 대시보드 업데이트를 안전하게 관리할 수 있도록 코드 소유 영역을 나누는 것입니다.
 
-## Current Split
+## 현재 분리 현황
 
 - `index.html`
-  - Runtime entry point and page markup.
-  - Loads local CSS and JavaScript modules under `app/`.
+  - 런타임 진입점과 페이지 마크업입니다.
+  - `app/` 아래의 로컬 CSS와 JavaScript 파일을 불러옵니다.
 
 - `app/config/`
-  - App-wide constants: roles, menus, route labels, role labels, CTA labels, and Tailwind tokens.
+  - 역할, 메뉴, 경로 라벨, 역할 라벨, CTA 라벨, Tailwind 토큰 같은 앱 전역 상수를 둡니다.
 
 - `app/data/`
-  - Local mock/sample data used by the static prototype.
+  - 정적 프로토타입에서 쓰는 로컬 목업/샘플 데이터를 둡니다.
 
 - `app/repos/`
-  - Read/query helpers over mock data.
-  - This is the future replacement point for API/database calls.
+  - 목업 데이터 조회와 집계 보조 함수를 둡니다.
+  - 나중에 API나 데이터베이스 호출로 교체할 지점입니다.
 
 - `app/services/`
-  - Business-flow helpers that are not tied to one visual component.
-  - Current service: active role, role switching, mock login session creation, and role-home routing.
+  - 특정 시각 컴포넌트에 묶이지 않는 업무 흐름 helper를 둡니다.
+  - 현재 서비스는 활성 역할, 역할 전환, 가짜 로그인 세션 생성, 역할별 홈 이동을 담당합니다.
 
 - `app/screens/`
-  - Page or screen-level behavior that the user actually sees.
-  - `auth.screen.js`: login, forgot-password, reset-password, social-login mock entry, and auth view switching.
-  - `client-workspace.screen.js`: client dashboard, project timeline/detail modal, and approval review rendering.
-  - `room-dashboard.screen.js`: dashboard hub widgets and dashboard context labels.
+  - 사용자가 실제로 보는 페이지나 화면 단위 동작을 둡니다.
+  - `auth.screen.js`: 로그인, 비밀번호 찾기, 비밀번호 재설정, 소셜 로그인 mock 진입, 인증 화면 전환을 담당합니다.
+  - `client-workspace.screen.js`: 클라이언트 대시보드, 프로젝트 타임라인/상세 모달, 승인 검토 렌더링을 담당합니다.
+  - `room-dashboard.screen.js`: 대시보드 허브 위젯과 대시보드 문맥 라벨을 담당합니다.
 
 - `app/ui/`
-  - Reusable visual builders: room badges, metric cards, tabs, headers, wrappers, cross-links, and escaping helpers.
+  - 룸 배지, 지표 카드, 탭, 헤더, 래퍼, 교차 링크, escape 보조 함수처럼 재사용 가능한 화면 조립 부품을 둡니다.
 
 - `app/styles/`
-  - Extracted CSS from the original single HTML page.
+  - 기존 단일 HTML에서 분리한 CSS를 둡니다.
 
 - `app/main.js`
-  - Still the temporary mixed layer.
-  - Already removed: config, data, router, session service, room repo helpers, room dashboard widgets, room UI helpers, auth workflow, and client workspace screens.
-  - Still remaining: admin/worker screen renderers, global shell UI wiring, some one-off UI handlers, and QA helpers.
+  - 아직 남아 있는 임시 혼합 레이어입니다.
+  - 이미 분리된 영역: config, data, router, session service, room repo helper, room dashboard widget, room UI helper, auth workflow, client workspace screen.
+  - 아직 남은 영역: 관리자/작업자 화면 렌더링, 전역 셸 UI 연결, 일부 일회성 UI handler, QA 보조 코드.
 
-## Refactor Order
+## 분리 순서
 
-1. Done: move app config to `app/config/`.
-2. Done: move mock data to `app/data/`.
-3. Done: move hash routing to `app/router/`.
-4. Done: move role/session workflow to `app/services/`.
-5. Done: move room query/metric helpers to `app/repos/`.
-6. Done: move dashboard hub rendering to `app/screens/room-dashboard.screen.js`.
-7. Done: move repeated room UI builders to `app/ui/room.ui.js`.
-8. Done: move auth view/form workflow to `app/screens/auth.screen.js`.
-9. Done: move client-facing dashboard/project/approval renderers to `app/screens/client-workspace.screen.js`.
+1. 완료: 앱 설정을 `app/config/`로 이동.
+2. 완료: 목업 데이터를 `app/data/`로 이동.
+3. 완료: hash 라우팅을 `app/router/`로 이동.
+4. 완료: 역할/세션 흐름을 `app/services/`로 이동.
+5. 완료: 룸 조회/지표 보조 함수를 `app/repos/`로 이동.
+6. 완료: 대시보드 허브 렌더링을 `app/screens/room-dashboard.screen.js`로 이동.
+7. 완료: 반복되는 룸 UI builder를 `app/ui/room.ui.js`로 이동.
+8. 완료: 인증 화면/폼 흐름을 `app/screens/auth.screen.js`로 이동.
+9. 완료: 클라이언트 대시보드/프로젝트/승인 렌더링을 `app/screens/client-workspace.screen.js`로 이동.
 
-No more refactor rounds are required for the Sprint 5 submission. Admin/worker extraction can wait until those dashboards become real product work.
+스프린트 5 제출 기준으로는 추가 구조화 라운드가 필요하지 않습니다. 관리자/작업자 화면 분리는 해당 대시보드가 실제 제품 범위로 커질 때 진행하면 됩니다.
 
-## Safety Rule
+## 안전 규칙
 
-This refactor is code-organization work only. Do not change the landing copy, CTA, or login behavior unless explicitly requested.
+이 리팩터링은 코드 정리 작업입니다. 사용자가 명시적으로 요청하지 않는 한 랜딩 문구, CTA, 로그인 동작은 바꾸지 않습니다.

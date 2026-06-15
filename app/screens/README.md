@@ -1,24 +1,24 @@
 # screens
 
-A screen file owns behavior for a user-visible page or view. It can call services, repos, and UI helpers, but should stay focused on one screen-level workflow.
+화면 파일은 사용자가 실제로 보는 페이지나 뷰의 동작을 담당합니다. 서비스, repo, UI 보조 함수를 호출할 수 있지만, 한 화면 단위 흐름에 집중해야 합니다.
 
-## Current Files
+## 현재 파일
 
 - `auth.screen.js`
-  - Owns login, forgot-password, reset-password, social-login mock entry, and auth view switching.
-  - Calls `app/services/session.service.js` when it needs to create the mock login session.
+  - 로그인, 비밀번호 찾기, 비밀번호 재설정, 소셜 로그인 mock 진입, 인증 화면 전환을 담당합니다.
+  - 가짜 로그인 세션을 만들 때 `app/services/session.service.js`를 호출합니다.
 
 - `client-workspace.screen.js`
-  - Owns the client dashboard, project timeline, card detail modal, artifacts tab, and approval review flow.
-  - Uses the current ModuleCard helpers from `app/main.js` while the static prototype is being split gradually.
+  - 클라이언트 대시보드, 프로젝트 타임라인, 카드 상세 모달, 산출물 탭, 승인 검토 흐름을 담당합니다.
+  - 정적 프로토타입을 단계적으로 분리하는 중이므로, 현재는 `app/main.js`의 ModuleCard 보조 함수를 함께 사용합니다.
 
 - `room-dashboard.screen.js`
-  - Renders dashboard hub widgets: urgent actions, activity feed, weekly reports, suggestions, and room context labels.
-  - Reads calculated values through `app/repos/room.repo.js` and keeps display rendering here.
+  - 긴급 액션, 활동 피드, 주간 리포트, 제안, 룸 문맥 라벨 같은 대시보드 허브 위젯을 렌더링합니다.
+  - 계산된 값은 `app/repos/room.repo.js`를 통해 읽고, 화면 출력은 이 파일에서 담당합니다.
 
-## Next Candidates
+## 다음 후보
 
-- Admin screens.
-- Worker screens.
+- 관리자 화면.
+- 작업자 화면.
 
-For the Sprint 5 assignment, the screen split is enough. Admin and worker screens should be extracted later only when those dashboards need deeper development.
+스프린트 5 과제 기준으로는 현재 화면 분리만으로 충분합니다. 관리자/작업자 화면은 해당 대시보드를 더 깊게 개발할 때 나중에 분리하면 됩니다.

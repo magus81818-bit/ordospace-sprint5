@@ -1,68 +1,68 @@
-# ORDOSPACE Sprint 5
+# ORDOSPACE 스프린트 5
 
-ORDOSPACE Sprint Mission 5 submission and working frontend.
+ORDOSPACE 스프린트 미션 5 제출용 정적 프론트엔드입니다.
 
-The first deployed version was a single `index.html`. The current version keeps the same page behavior, but separates the code into smaller areas so future dashboard work is easier to inspect and maintain.
+처음 배포한 버전은 하나의 `index.html` 파일로 구성되어 있었습니다. 현재 버전은 같은 화면 동작을 유지하면서, 이후 대시보드 작업을 더 쉽게 확인하고 관리할 수 있도록 코드를 작은 영역으로 나누었습니다.
 
-## Runtime Entry
+## 실행 진입점
 
 - `index.html`
-  - Loads the public landing page markup.
-  - Loads CDN dependencies.
-  - Connects the separated local files under `app/`.
+  - 공개 랜딩 페이지 마크업을 담습니다.
+  - CDN 의존성을 불러옵니다.
+  - `app/` 아래로 분리된 로컬 파일을 연결합니다.
 
-## Code Areas
+## 코드 영역
 
 ### UI
 
 - `app/styles/app.css`
-  - Visual styling extracted from the original HTML.
-  - Controls layout, color, spacing, responsive behavior, and component appearance.
+  - 기존 HTML에서 분리한 화면 스타일입니다.
+  - 레이아웃, 색상, 간격, 반응형 동작, 주요 컴포넌트 모양을 담당합니다.
 - `app/ui/`
-  - Contains `room.ui.js`.
-  - Builds repeated room UI fragments such as badges, metric cards, tabs, headers, cross-links, and wrappers.
+  - `room.ui.js`를 포함합니다.
+  - 배지, 지표 카드, 탭, 헤더, 교차 링크, 화면 래퍼처럼 반복되는 UI 조각을 만듭니다.
 
-### Service
+### 서비스
 
 - `app/main.js`
-  - Current static-app behavior layer.
-  - Router code has been moved out.
-  - Role/session service code has been moved out.
-  - Room data query and metric helpers have been moved out.
-  - Room dashboard widget rendering has been moved out.
-  - Auth screen switching and auth form workflow have been moved out.
-  - Room repeated UI helpers have been moved out.
-  - Client dashboard, project, and approvals rendering have been moved out.
-  - Still contains admin/worker screen rendering, global shell UI, QA helpers, and some one-off UI logic.
-  - Future refactor target: split admin/worker screens only when the dashboard scope grows.
+  - 현재 정적 앱의 임시 동작 레이어입니다.
+  - 라우터 코드는 분리되었습니다.
+  - 역할/세션 서비스 코드는 분리되었습니다.
+  - 룸 데이터 조회와 지표 계산 보조 함수는 분리되었습니다.
+  - 룸 대시보드 위젯 렌더링은 분리되었습니다.
+  - 인증 화면 전환과 인증 폼 흐름은 분리되었습니다.
+  - 반복되는 룸 UI 보조 함수는 분리되었습니다.
+  - 클라이언트 대시보드, 프로젝트, 승인 화면 렌더링은 분리되었습니다.
+  - 아직 관리자/작업자 화면 렌더링, 전역 셸 UI, QA 보조 코드, 일부 일회성 UI 로직이 남아 있습니다.
+  - 추후 대시보드 범위가 커질 때만 관리자/작업자 화면을 추가 분리합니다.
 - `app/services/`
-  - Contains `session.service.js`.
-  - Handles active role storage, role switching, role-home routing, mock login session creation, and email-to-role resolution.
-  - Future service targets: approvals, inquiry handling, and project actions.
+  - `session.service.js`를 포함합니다.
+  - 현재 역할 저장, 역할 전환, 역할별 홈 이동, 가짜 로그인 세션 생성, 이메일 기반 역할 판단을 담당합니다.
+  - 추후 서비스 후보는 승인 처리, 도입 문의 처리, 프로젝트 액션 규칙입니다.
 - `app/router/`
-  - Contains `hash-router.js`.
-  - Handles hash route transitions such as `#landing`, `#auth`, `#dashboard`, `#inquiry`, role guards, and active navigation state.
+  - `hash-router.js`를 포함합니다.
+  - `#landing`, `#auth`, `#dashboard`, `#inquiry` 같은 hash 경로 전환, 역할 권한 확인, 활성 내비게이션 상태를 담당합니다.
 - `app/screens/`
-  - Contains `auth.screen.js`.
-  - Owns login, forgot-password, reset-password, social-login mock entry, and auth view switching.
-  - Contains `client-workspace.screen.js`.
-  - Renders the client dashboard, project timeline/detail modal, and approval review screens.
-  - Contains `room-dashboard.screen.js`.
-  - Renders the dashboard hub widgets for urgent actions, activity feed, weekly reports, suggestions, and room context labels.
+  - `auth.screen.js`를 포함합니다.
+  - 로그인, 비밀번호 찾기, 비밀번호 재설정, 소셜 로그인 mock 진입, 인증 화면 전환을 담당합니다.
+  - `client-workspace.screen.js`를 포함합니다.
+  - 클라이언트 대시보드, 프로젝트 타임라인/상세 모달, 승인 검토 화면을 렌더링합니다.
+  - `room-dashboard.screen.js`를 포함합니다.
+  - 긴급 액션, 활동 피드, 주간 리포트, 제안, 룸 문맥 라벨 같은 대시보드 허브 위젯을 렌더링합니다.
 
-### Repo
+### 저장소 계층
 
 - `app/repos/`
-  - Contains `room.repo.js`.
-  - Reads `ORDO_ROOM_DATA` and calculates project/action/report lookup values and dashboard metrics.
-  - In the current static prototype, this reads local mock data. A future real service can replace this layer with API or database calls.
+  - `room.repo.js`를 포함합니다.
+  - `ORDO_ROOM_DATA`를 읽고 프로젝트/액션/리포트 조회값과 대시보드 지표를 계산합니다.
+  - 현재 정적 프로토타입에서는 로컬 mock 데이터를 읽습니다. 나중에 실제 서비스가 생기면 이 계층을 API 또는 DB 호출로 교체하면 됩니다.
 - `app/data/`
-  - Mock/sample data extracted from the original page.
+  - 기존 페이지에서 분리한 목업/샘플 데이터를 둡니다.
 - `app/config/`
-  - App configuration, menu definitions, role labels, route labels, and Tailwind design tokens.
+  - 앱 설정, 메뉴 정의, 역할 라벨, 경로 라벨, Tailwind 디자인 토큰을 둡니다.
 - `app/qa/`
-  - Manual smoke-check list for verifying the deployed page.
+  - 배포 화면 확인용 수동 점검 목록을 둡니다.
 
-## Current Rule
+## 현재 규칙
 
-Do not change the landing message, CTA, or login flow unless the user explicitly requests it. This refactor is for code management only.
+사용자가 명시적으로 요청하지 않는 한 랜딩 메시지, CTA, 로그인 흐름은 바꾸지 않습니다. 이번 분리는 코드 관리를 위한 작업입니다.
