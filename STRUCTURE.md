@@ -28,6 +28,10 @@
   - 사용자가 실제로 보는 페이지나 화면 단위 동작을 둡니다.
   - `auth.screen.js`: 로그인, 비밀번호 찾기, 비밀번호 재설정, 소셜 로그인 mock 진입, 인증 화면 전환을 담당합니다.
   - `client-workspace.screen.js`: 클라이언트 대시보드, 프로젝트 타임라인/상세 모달, 승인 검토 렌더링을 담당합니다.
+  - `report-center.screen.js`: 리포트 센터 상세 렌더링과 승인/반려 시트를 담당합니다.
+  - `documents.screen.js`: 변경/이슈, 문서/산출물, 프로필 탭 흐름을 담당합니다.
+  - `admin-workspace.screen.js`: 관리자 접수/승인감독/프로젝트/파트너/감사/ModuleCard 화면을 담당합니다.
+  - `worker-workspace.screen.js`: 작업자 태스크/제출함/ModuleCard 화면을 담당합니다.
   - `room-dashboard.screen.js`: 대시보드 허브 위젯과 대시보드 문맥 라벨을 담당합니다.
 
 - `app/ui/`
@@ -38,8 +42,8 @@
 
 - `app/main.js`
   - 아직 남아 있는 임시 혼합 레이어입니다.
-  - 이미 분리된 영역: config, room/workspace data, router, session service, room repo helper, room dashboard widget, room UI helper, auth workflow, client workspace screen.
-  - 아직 남은 영역: 관리자/작업자 화면 렌더링, 전역 셸 UI 연결, 일부 일회성 UI handler, QA 보조 코드.
+  - 이미 분리된 영역: config, room/workspace data, router, session service, room repo helper, room dashboard widget, room UI helper, auth workflow, workspace screen renderers.
+  - 아직 남은 영역: 전역 셸 UI 연결, 공통 workspace UI helper, 일부 일회성 UI handler, QA 보조 코드.
 
 ## 분리 순서
 
@@ -52,8 +56,9 @@
 7. 완료: 반복되는 룸 UI builder를 `app/ui/room.ui.js`로 이동.
 8. 완료: 인증 화면/폼 흐름을 `app/screens/auth.screen.js`로 이동.
 9. 완료: 클라이언트 대시보드/프로젝트/승인 렌더링을 `app/screens/client-workspace.screen.js`로 이동.
+10. 완료: 리포트/문서/관리자/작업자 렌더링을 업무별 screen 파일로 이동.
 
-현재 구조화 라운드는 제출용 랜딩 동작을 유지하면서 `main.js`의 실제 코드 덩어리를 줄이는 작업입니다. 다음 분리 후보는 관리자/작업자 화면 렌더링과 공통 셸/UI helper입니다.
+현재 구조화 라운드는 제출용 랜딩 동작을 유지하면서 `main.js`의 실제 코드 덩어리를 줄이는 작업입니다. 다음 분리 후보는 공통 셸/UI helper입니다.
 
 ## 안전 규칙
 
