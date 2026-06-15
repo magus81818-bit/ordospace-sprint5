@@ -30,13 +30,17 @@
 - 대시보드 화면 위젯: `screens/room-dashboard.screen.js`
 - 인증 화면 흐름: `screens/auth.screen.js`
 - 클라이언트 워크스페이스 화면: `screens/client-workspace.screen.js`
+- 리포트 센터 화면: `screens/report-center.screen.js`
+- 문서/변경 화면: `screens/documents.screen.js`
+- 관리자 워크스페이스 화면: `screens/admin-workspace.screen.js`
+- 작업자 워크스페이스 화면: `screens/worker-workspace.screen.js`
 - 룸 UI 보조 함수: `ui/room.ui.js`
 
 아직 `main.js`에 남아 있는 영역:
 
-- 관리자/작업자 화면 렌더링
 - 전역 셸 UI 연결
+- 공통 workspace UI helper
 - 일부 일회성 UI handler
 - QA 보조 코드
 
-현재 구조화 라운드는 `main.js`에 남은 실제 코드 덩어리를 줄이는 방향으로 진행합니다. 데이터는 먼저 `data/workspace.data.js`로 분리했고, 다음 단계는 관리자/작업자 화면 렌더링과 공통 셸/UI helper 분리입니다.
+현재 구조화 라운드는 `main.js`에 남은 실제 코드 덩어리를 줄이는 방향으로 진행합니다. 데이터와 화면 렌더러는 분리했고, 다음 단계는 공통 셸/UI helper 분리입니다.
