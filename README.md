@@ -1,0 +1,49 @@
+# ORDOSPACE Sprint 5
+
+ORDOSPACE Sprint Mission 5 submission and working frontend.
+
+The first deployed version was a single `index.html`. The current version keeps the same page behavior, but separates the code into smaller areas so future dashboard work is easier to inspect and maintain.
+
+## Runtime Entry
+
+- `index.html`
+  - Loads the public landing page markup.
+  - Loads CDN dependencies.
+  - Connects the separated local files under `app/`.
+
+## Code Areas
+
+### UI
+
+- `app/styles/app.css`
+  - Visual styling extracted from the original HTML.
+  - Controls layout, color, spacing, responsive behavior, and component appearance.
+- `app/ui/`
+  - Placeholder for reusable UI builders such as buttons, badges, cards, modals, and repeated HTML fragments.
+
+### Service
+
+- `app/main.js`
+  - Current static-app behavior layer.
+  - Still contains mixed router, service, repository, screen rendering, and UI helper logic.
+  - Next refactor target: split this file into `router/`, `services/`, `repos/`, `screens/`, and `ui/`.
+- `app/services/`
+  - Placeholder for business workflows such as login, role switching, approvals, and inquiry handling.
+- `app/router/`
+  - Placeholder for hash route handling such as `#landing`, `#auth`, `#dashboard`, and role screens.
+
+### Repo
+
+- `app/repos/`
+  - Placeholder for data access helpers.
+  - In the current static prototype, data is mostly local constants or browser state. A future real service can replace this layer with API or database calls.
+- `app/data/`
+  - Mock/sample data extracted from the original page.
+- `app/config/`
+  - App configuration, menu definitions, role labels, route labels, and Tailwind design tokens.
+- `app/qa/`
+  - Manual smoke-check list for verifying the deployed page.
+
+## Current Rule
+
+Do not change the landing message, CTA, or login flow unless the user explicitly requests it. This refactor is for code management only.
