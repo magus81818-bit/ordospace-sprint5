@@ -19,7 +19,8 @@ The first deployed version was a single `index.html`. The current version keeps 
   - Visual styling extracted from the original HTML.
   - Controls layout, color, spacing, responsive behavior, and component appearance.
 - `app/ui/`
-  - Placeholder for reusable UI builders such as buttons, badges, cards, modals, and repeated HTML fragments.
+  - Contains `room.ui.js`.
+  - Builds repeated room UI fragments such as badges, metric cards, tabs, headers, cross-links, and wrappers.
 
 ### Service
 
@@ -29,7 +30,8 @@ The first deployed version was a single `index.html`. The current version keeps 
   - Role/session service code has been moved out.
   - Room data query and metric helpers have been moved out.
   - Room dashboard widget rendering has been moved out.
-  - Still contains mixed auth form UI, client/admin/worker screen rendering, and UI helper logic.
+  - Room repeated UI helpers have been moved out.
+  - Still contains mixed auth form UI, client/admin/worker screen rendering, and some UI helper logic.
   - Next refactor target: split the remaining logic into `screens/` and `ui/`.
 - `app/services/`
   - Contains `session.service.js`.
