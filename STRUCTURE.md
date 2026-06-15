@@ -25,6 +25,7 @@ This project started as one deployable `index.html`. The current work keeps the 
 - `app/screens/`
   - Page or screen-level behavior that the user actually sees.
   - `auth.screen.js`: login, forgot-password, reset-password, social-login mock entry, and auth view switching.
+  - `client-workspace.screen.js`: client dashboard, project timeline/detail modal, and approval review rendering.
   - `room-dashboard.screen.js`: dashboard hub widgets and dashboard context labels.
 
 - `app/ui/`
@@ -35,8 +36,8 @@ This project started as one deployable `index.html`. The current work keeps the 
 
 - `app/main.js`
   - Still the temporary mixed layer.
-  - Already removed: config, data, router, session service, room repo helpers, room dashboard widgets, room UI helpers, and auth workflow.
-  - Still remaining: client/admin/worker screen renderers, global shell UI wiring, some one-off UI handlers, and QA helpers.
+  - Already removed: config, data, router, session service, room repo helpers, room dashboard widgets, room UI helpers, auth workflow, and client workspace screens.
+  - Still remaining: admin/worker screen renderers, global shell UI wiring, some one-off UI handlers, and QA helpers.
 
 ## Refactor Order
 
@@ -48,7 +49,9 @@ This project started as one deployable `index.html`. The current work keeps the 
 6. Done: move dashboard hub rendering to `app/screens/room-dashboard.screen.js`.
 7. Done: move repeated room UI builders to `app/ui/room.ui.js`.
 8. Done: move auth view/form workflow to `app/screens/auth.screen.js`.
-9. Next: move client-facing screen renderers from `app/main.js` into a focused screen file.
+9. Done: move client-facing dashboard/project/approval renderers to `app/screens/client-workspace.screen.js`.
+
+No more refactor rounds are required for the Sprint 5 submission. Admin/worker extraction can wait until those dashboards become real product work.
 
 ## Safety Rule
 

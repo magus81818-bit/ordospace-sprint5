@@ -32,8 +32,9 @@ The first deployed version was a single `index.html`. The current version keeps 
   - Room dashboard widget rendering has been moved out.
   - Auth screen switching and auth form workflow have been moved out.
   - Room repeated UI helpers have been moved out.
-  - Still contains mixed client/admin/worker screen rendering, global shell UI, QA helpers, and some UI helper logic.
-  - Next refactor target: split the remaining logic into `screens/` and `ui/`.
+  - Client dashboard, project, and approvals rendering have been moved out.
+  - Still contains admin/worker screen rendering, global shell UI, QA helpers, and some one-off UI logic.
+  - Future refactor target: split admin/worker screens only when the dashboard scope grows.
 - `app/services/`
   - Contains `session.service.js`.
   - Handles active role storage, role switching, role-home routing, mock login session creation, and email-to-role resolution.
@@ -44,6 +45,8 @@ The first deployed version was a single `index.html`. The current version keeps 
 - `app/screens/`
   - Contains `auth.screen.js`.
   - Owns login, forgot-password, reset-password, social-login mock entry, and auth view switching.
+  - Contains `client-workspace.screen.js`.
+  - Renders the client dashboard, project timeline/detail modal, and approval review screens.
   - Contains `room-dashboard.screen.js`.
   - Renders the dashboard hub widgets for urgent actions, activity feed, weekly reports, suggestions, and room context labels.
 
