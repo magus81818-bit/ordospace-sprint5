@@ -22,8 +22,9 @@
   - 원래 `index.html` 하단에 있던 앱 동작 코드.
   - hash 라우터는 `app/router/hash-router.js`로 1차 분리했다.
   - 역할/세션 서비스는 `app/services/session.service.js`로 1차 분리했다.
-  - 아직 auth form UI, 데이터 접근, 화면 렌더링, 반복 UI 조립이 섞여 있다.
-  - 다음 단계에서 이 파일을 `services/`, `repos/`, `screens/`, `ui/`로 더 나누면 된다.
+  - 방 데이터 조회/집계 helper는 `app/repos/room.repo.js`로 1차 분리했다.
+  - 아직 auth form UI, 화면 렌더링, 반복 UI 조립이 섞여 있다.
+  - 다음 단계에서 이 파일을 `screens/`, `ui/`로 더 나누면 된다.
 
 - `app/router/hash-router.js`
   - `#landing`, `#auth`, `#dashboard`, `#inquiry` 같은 hash 주소를 읽고 보여줄 화면을 결정한다.
@@ -33,13 +34,18 @@
   - 현재 역할을 `localStorage`에 저장하고 `window.ORDO_ROLE`로 노출한다.
   - 로그인 후 역할별 홈 화면으로 보내는 규칙과 mock 세션 생성을 담당한다.
 
+- `app/repos/room.repo.js`
+  - `ORDO_ROOM_DATA`를 읽어 프로젝트/대기 조치/리포트 조회 값을 계산한다.
+  - dashboard, project, approvals 화면에서 필요한 집계 값을 한 곳에서 만든다.
+  - 지금은 mock 데이터를 읽지만, 나중에 서버 API가 생기면 이 레이어를 먼저 교체한다.
+
 ## 다음 구조화 순서
 
 1. 완료: `app/main.js`에서 설정값을 `app/config/`로 이동했다.
 2. 완료: 임시 데이터 배열을 `app/data/`로 이동했다.
 3. 완료: hash 화면 전환 로직을 `app/router/`로 이동했다.
-4. 진행 중: 역할 저장/전환과 mock 로그인 세션 생성을 `app/services/`로 이동했다.
-5. 다음: 데이터 조회/저장 함수를 `app/repos/`로 이동한다.
+4. 완료: 역할 저장/전환과 mock 로그인 세션 생성을 `app/services/`로 이동했다.
+5. 완료: 방 데이터 조회/집계 helper를 `app/repos/`로 이동했다.
 6. 다음: 화면별 렌더 함수를 `app/screens/`로 이동한다.
 7. 다음: 반복 UI 조각을 `app/ui/`로 이동한다.
 
