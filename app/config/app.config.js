@@ -1,24 +1,9 @@
 ﻿// CONFIG LAYER
-// 역할, 화면 목록, 메뉴, 라벨처럼 앱 전체가 공유하는 운영표를 둔다.
-// UI는 이 값을 읽어 메뉴/타이틀을 그리고, Service는 역할별 진입점을 판단한다.
+// 역할 목록, 화면 목록, 메뉴, 라벨처럼 앱 전체가 공유하는 운영표를 둔다.
+// UI와 Service는 이 값을 읽어 화면 표기와 역할별 진입점을 판단한다.
 // 다음 단계에서 실제 백엔드가 생겨도 이 파일은 "화면 정책/표기 정책" 중심으로 유지한다.
-/* ============== [v1.1.0 — T1] ROLE 전역 상태 ============== */
+/* ============== 역할 목록 ============== */
 const ROLES = ['admin','client','worker'];
-const ROLE_KEY = 'ordo_active_role';
-(function(){
-  let _role = localStorage.getItem(ROLE_KEY);
-  if (!ROLES.includes(_role)) _role = 'client';
-  Object.defineProperty(window, 'ORDO_ROLE', {
-    get(){ return _role; },
-    set(v){
-      if (!ROLES.includes(v)) return;
-      _role = v;
-      localStorage.setItem(ROLE_KEY, v);
-      if (typeof applyRoleUI === 'function') applyRoleUI();
-    },
-    configurable: false
-  });
-})();
 
 /* ============== 화면/라우팅 상수 ============== */
 const SCREENS = [
