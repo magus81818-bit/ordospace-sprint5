@@ -27,8 +27,9 @@ The first deployed version was a single `index.html`. The current version keeps 
   - Current static-app behavior layer.
   - Router code has been moved out.
   - Role/session service code has been moved out.
-  - Still contains mixed auth form UI, repository, screen rendering, and UI helper logic.
-  - Next refactor target: split the remaining logic into `services/`, `repos/`, `screens/`, and `ui/`.
+  - Room data query and metric helpers have been moved out.
+  - Still contains mixed auth form UI, screen rendering, and UI helper logic.
+  - Next refactor target: split the remaining logic into `screens/` and `ui/`.
 - `app/services/`
   - Contains `session.service.js`.
   - Handles active role storage, role switching, role-home routing, mock login session creation, and email-to-role resolution.
@@ -40,8 +41,9 @@ The first deployed version was a single `index.html`. The current version keeps 
 ### Repo
 
 - `app/repos/`
-  - Placeholder for data access helpers.
-  - In the current static prototype, data is mostly local constants or browser state. A future real service can replace this layer with API or database calls.
+  - Contains `room.repo.js`.
+  - Reads `ORDO_ROOM_DATA` and calculates project/action/report lookup values and dashboard metrics.
+  - In the current static prototype, this reads local mock data. A future real service can replace this layer with API or database calls.
 - `app/data/`
   - Mock/sample data extracted from the original page.
 - `app/config/`
