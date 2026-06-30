@@ -1,3 +1,4 @@
 render-check.png
 vercel-*.png
 *.log
+node_modules/

@@ -75,8 +75,32 @@ function scrollLandingSection(hash, options = {}) {
   return true;
 }
 
-const ROUTE_ALIASES = {};
-const SIDE_MATCH_PARENT = {};
+const ROUTE_ALIASES = Object.freeze({
+  'project-room': 'project',
+  'project-detail': 'project',
+  'pm-room': 'project',
+  'work-suggestion-room': 'project',
+  documents: 'project',
+  'action-room': 'approvals',
+  'report-room': 'approvals',
+  reports: 'approvals',
+  changes: 'approvals',
+  'activity-room': 'approvals',
+  'project-timeline-feed': 'approvals'
+});
+const SIDE_MATCH_PARENT = Object.freeze({
+  'project-room': 'project',
+  'project-detail': 'project',
+  'pm-room': 'project',
+  'work-suggestion-room': 'project',
+  documents: 'project',
+  'action-room': 'approvals',
+  'report-room': 'approvals',
+  reports: 'approvals',
+  changes: 'approvals',
+  'activity-room': 'approvals',
+  'project-timeline-feed': 'approvals'
+});
 function isShellNavMatch(id, match){
   if (!match) return false;
   const parentMatch = SIDE_MATCH_PARENT[id];
@@ -86,10 +110,13 @@ function getRouteRootFromHref(href){
   return String(href || '').replace(/^#/, '').split('?')[0];
 }
 function resolveRouteAlias(raw, query){
-  const target = ROUTE_ALIASES[raw];
+  const hashText = String(raw || '').replace(/^#/, '');
+  const id = hashText.split('?')[0];
+  const embeddedQuery = hashText.split('?').slice(1).join('?');
+  const target = ROUTE_ALIASES[id];
   if (!target) return null;
-  const params = new URLSearchParams(query || '');
-  if (raw === 'project-timeline-feed') {
+  const params = new URLSearchParams(query || embeddedQuery || '');
+  if (id === 'project-timeline-feed') {
     const selectedProject = params.get('selectedProject');
     if (!params.has('projectId') && selectedProject) params.set('projectId', selectedProject);
     params.delete('selectedProject');
@@ -104,7 +131,7 @@ function normalizeRouteHash(raw, query){
   return true;
 }
 function getReportsChangesFallbackHash(id, query){
-  return '';
+  return resolveRouteAlias(id, query) || '';
 }
 
 function navigate(hash){
@@ -259,5 +286,8 @@ window.ORDO_ROUTER = {
   navigate,
   scrollLandingSection,
   resolveRouteAlias,
+  getReportsChangesFallbackHash,
   getRouteRootFromHref,
+  routeAliases: ROUTE_ALIASES,
+  sideMatchParent: SIDE_MATCH_PARENT,
 };

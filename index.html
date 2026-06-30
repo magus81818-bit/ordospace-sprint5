@@ -7,259 +7,24 @@
 
 <!--
 ================================================================================
-  ORDOSPACE — Phase 2 개발 이관 기준선 (v3.0)
-  T1 + T2 + T3 + T4 + T5 + T6 + T7 + T8 + R1 + Hero-R1 + Structure Reset + Pivot Cleanup + Baseline Cleanup + Dashboard Hub IA
-  2026-04-28
+  ORDOSPACE - current static prototype baseline
 ================================================================================
 
-  [v3.0 — Dashboard Hub IA + KPI + report-room canonical route + changes deprecation] ◀── 최신 릴리스
-  ───────────────────────────────────────────────────────────────
-  변경 내역 (8 bullets):
-  • Dashboard 안내 문구를 요약 홈/이동 허브 톤으로 수정
-  • 4번째 KPI를 완료 마일스톤에서 완료된 작업으로 재정의
-  • completedWork KPI를 dashboard summary 전용 데이터로 분리
-  • 완료된 작업 KPI를 activity-room?filter=completed로 연결
-  • report-room을 공식 리포트·승인·변경 검토 허브로 확정
-  • reports를 legacy alias로 정리
-  • changes를 primary navigation에서 제거하고 deprecated alias로 전환
-  • mobile drawer 초기 display 제어 안정화
-  변경하지 않은 것: 디자인 톤, 랜딩 구성, 기존 역할별 화면 구조,
-    권한 구조, alert/confirm 기반 임시 액션, 외부 CDN 의존성
+  Current source of truth:
+  - Canonical routes live in app/config/app.config.js.
+  - Legacy room routes are aliases only; deleted room DOM is not restored.
+  - Tailwind and Lucide are loaded from local generated assets.
+  - Runtime QA is aligned to the current DOM and is run through npm run smoke.
 
-  [v2.6.0 — Development Handoff Baseline] (이전 릴리스)
-  ───────────────────────────────────────────────────────────────
-  변경 내역:
-  • #notifications 죽은 해시 제거 및 profile 알림 탭으로 연결
-  • profile 진입 출처별 기본 탭 분기
-  • terms/privacy/support 실제 정책 화면 추가
-  • #inquiry 도입 문의 모달 해시 신설
-  • wkTaskDetailBody 중복 ID 제거
-  • 버전 표기 기준선 v2.6.0 통일
+  Current canonical route surface:
+  - Public: landing, auth, terms, privacy, support, select-workspace, forbidden-403
+  - Client: dashboard, project, approvals, profile
+  - Worker: worker-home, worker-cards
+  - Admin: admin-home, admin-projects, admin-cards, admin-team, admin-audit
+  - Dev-only: components-gallery when dev_mode is on
 
-  [v2.5.0 — Pivot Cleanup] (이전 릴리스)
-  ───────────────────────────────────────────────────────────────
-  변경 내역 (13 bullets):
-  • Task 1: 프로젝트 타임라인 이벤트 DOM 누출 해결
-    → client/admin 화면 DOM 분리, ORDO_TIMELINE_EVENTS 단일 소스
-  • Task 2: pm-event-compose 진입/복귀 경로 정비
-    → screen-admin-timeline-view 신설, MENU.admin에 링크 추가
-  • Task 3: admin-approvals ActionBar 3버튼화 (보완 요청/클라이언트 전달/에스컬)
-    → PM 1차 검토 권한 도입 (최종 승인은 여전히 client 전용)
-  • Task 4: Work Card primitive 최소 도입 (ORDO_WORK_CARDS)
-    → 대시보드 "즉시 조치" 재소싱 + "다음 업무 제안" 섹션 신설
-  • Task 5: intake / partner-waitlist 제거 (SCREENS·DOM·핸들러 전체 삭제)
-  • Task 6: forbidden-403의 select-workspace 전환 안내를 멀티롤 한정 노출
-  • Task 7: select-workspace 카피 정돈 ("의뢰를 등록하고" 제거)
-  • Task 8: signup 카피 + "관리자" 용어 이중 의미 정리 (ROLE_PROFILE.admin.sub 등)
-  • Task 9: 랜딩 positioning을 기록·구조화·컨펌 쪽으로 수렴
-  • Task 10: 수치 일관성 — 87% / 48시간 숫자 제거
-  • Task 11: Ordo Systems 브랜드 엔티티 복원
-  • Task 12: DEV mode 기본값 off + ?dev=1 쿼리 진입
-  • Task 13: resolveRoleFromAccount 명세화 + components-gallery DEV 가드
-  변경하지 않은 것: 디자인 토큰, 컴포넌트 카탈로그, 인증 후 쉘,
-    worker 화면 전체, admin-projects/partners/assignments/audit 내부,
-    reports/changes/documents/profile 내부 DOM, 라우팅 엔진 시그니처
-
-  [v2.4.0 — 구조 재정렬: 로그인 자동 진입 + PM 운영 중심] (이전 릴리스)
-  ───────────────────────────────────────────────────────────────
-  변경 내역 (6 bullets):
-  • 랜딩의 역할 분기 구조 제거:
-    "역할별로 시작하기 / 고객으로 시작 / 초대 수락하기 / 파트너 지원" CTA 제거
-    → 랜딩은 설명 + 로그인 중심으로 단순화
-  • 랜딩 중단 섹션 전환:
-    기존 GET STARTED(역할 카드 3종) → "프로젝트 운영 흐름" 설명 섹션으로 재구성
-    (PM이 카드 단위 운영을 시작하고 기록·승인·후속 제안으로 이어지는 구조)
-  • 로그인 후 기본 동선 변경:
-    select-workspace 기본 경유 제거
-    → 계정 role 기준으로 ROLE_HOME 자동 진입
-    → DEV 다역할 토글 ON일 때만 select-workspace fallback 유지
-  • 공개 intake 메인 진입 해제:
-    랜딩/헤더/주요 CTA에서 의뢰 직행 동선 제거
-    공개 self-serve 의뢰 경로를 메인 흐름에서 분리
-  • client 홈 CTA 재정렬:
-    "새 의뢰" 중심 동선 축소
-    → 진행 카드/승인 검토/제안 검토 중심 카드형 운영 흐름으로 보정
-  • 향후 확장 방향 반영:
-    카피와 섹션 구조를 "업무 상품화 + 다음 업무 추천/큐레이션" 수용형으로 정리
-
-  [v2.3.0 — Hero-R1 Hero 전면 리프레시] (이전 릴리스)
-  ───────────────────────────────────────────────────────────────
-  변경 내역 (4 bullets):
-  • 헤더 우측 마이크로 링크 "초대 받으셨나요? →"(#auth) 제거
-    → 같은 영역의 "로그인" 버튼과 #auth 진입 중복 정리
-  • Hero H1 전환:
-    "누가, 언제, 무엇을 결정했는지 — / 시스템으로 기록됩니다."
-    → "결과만 기다리지 마세요. / 과정을 같이 운영하는 IT 외주."
-    (기능 서술 → 과정 개시 프레임 전환, 클라이언트 주어의 능동형)
-  • Hero 서브카피 단문화:
-    2-문장 제품 정의 + 3-role 묘사 → 1-문장 before→after 대비
-    "메일과 메신저에 흩어진 외주 프로젝트를, 한 곳에서
-     기록·가시성·통제·책임 위로 올립니다."
-  • Hero Secondary CTA "역할별 진입으로 건너뛰기" → "역할별로 시작하기"
-    (부정 어휘 "건너뛰기" 제거). 보조 링크 "초대 받으셨나요? 로그인 →"
-    삭제 — 헤더 "로그인" 버튼과 중복.
-  • Hero 지표 3개 전면 교체 (단일값 → before→after 비교):
-    - 리포트 정시 발행률 94%       → 승인 리드타임 42h* → 18h
-    - 승인 평균 처리 18h            → 월 분쟁 문의 7건* → 0.5건
-    - 48h 대체 투입 달성 87%        → 주간 커뮤니케이션 메일 22* → 리포트 1
-    * 각주: 업계 벤치마크 기준. 프로토타입 단계.
-  변경하지 않은 것: Hero 우측 SVG 와이어프레임, 헤더 좌측 로고·네비 5종,
-                   Pain/Principles/Roles/FAQ 섹션 전체, 인증 후 화면 일체,
-                   디자인 토큰, 타이포 스케일, 컴포넌트 카탈로그, 라우팅 엔진
-
-  [v2.2.0 — R1 CTA·헤더·Hero 전환] (이전 릴리스 — 랜딩 톤 전환의 상징적 한 수)
-  ───────────────────────────────────────────────────────────────
-  변경 내역 (7 bullets):
-  • 헤더 앵커 내비에 "역할별 진입"(#get-started) 추가 — 총 5개 항목으로 확장
-    (운영 방식 → 해결 문제 → 운영 원칙 → 역할별 진입 → FAQ)
-  • 헤더 Primary CTA 리네이밍: "의뢰 시작" → "시작하기",
-    의뢰 직행 제거, 운영 흐름 소개 중심으로 전환
-  • 헤더 우측에 마이크로 링크 "초대 받으셨나요? →"(#auth) 신설 (md+ 전용)
-  • Hero Primary CTA 전환: "프로젝트 의뢰 시작하기"
-    → "Ordo가 어떻게 작동하는지 보기"(→#how, arrow-down)
-    Secondary: "로그인" → "역할별 진입으로 건너뛰기"(→#get-started)
-    Secondary 아래 텍스트 링크 "초대 받으셨나요? 로그인 →"(→#auth) 추가
-  • Hero eyebrow 보정: "PM 중심 관리형 IT 수행 · 5~300인 기업"
-    → "B2B 프로젝트 운영 시스템 · 클라이언트 · PM · 작업자를 위한 워크스페이스"
-    (모바일에서는 전반부만 노출)
-  • Hero H1/서브 카피 주어 중립화:
-    H1 "과정을 보면서 / 결과를 받습니다"
-      → "누가, 언제, 무엇을 결정했는지 — / 시스템으로 기록됩니다."
-    서브: 3-role 운영 묘사로 교체, "기록·가시성·통제·책임" 및 "B2B 워크스페이스" 강조
-  • Roles 섹션 id 이중화: <section id="get-started"> + 내부 <a id="roles" class="sr-only">
-    → 기존 #roles 링크 자산 보존 + 신규 #get-started 앵커 일관화
-    (+ 전역 html { scroll-behavior: smooth } 및
-       #how/#pain/#principles/#get-started/#faq 에 scroll-margin-top:80px 부여)
-  변경하지 않은 것: Roles 섹션 내부 DOM, Pricing, FAQ, 인증 후 화면 일체,
-                   디자인 토큰, 타이포 스케일, 컴포넌트 카탈로그, Hero 우측 SVG
-
-  [v2.1.0 — T8 전수 보정] (이전 릴리스 — 9개 누락/버그 전수 교정)
-  ───────────────────────────────────────────────────────────────
-  체크리스트 (9건 해결):
-  ① DEV 네비 격리 (auth-off / dev_mode='on' 조건) + "개발자 모드" 캡션
-  ② 4개 placeholder 실구현 (admin-project-detail, worker-task-detail,
-     worker-project, worker-documents) — 다음 턴 문구 제거
-  ③ 탑바 Primary CTA 역할별 분기 (의뢰/파트너 초대/질문 등록)
-  ④ 알림 드롭다운 역할별 렌더 (#notifList ← window.ORDO_NOTIFICATIONS)
-  ⑤ 탑바 아바타 이니셜 동적 (ROLE_PROFILE[role].initial)
-  ⑥ 모바일 탭바 역할별 렌더 (MTAB_MENU / renderMobileTab)
-  ⑦ 랜딩 파트너 동선 분리 (auth-off)
-  ⑧ 로그인 Role Resolver 보강 + DEV 다역할 토글 pill
-  ⑨ "다음 턴" alert 전수 교체 (읽기전용 시트·토스트로)
-
-  · QA 12종 강화: 기존 8종 + (i) placeholder 0개, (j) devNav auth-off 숨김,
-    (k) 탑바 CTA 역할 일치, (l) 모바일 탭 링크 MTAB_MENU 일치
-  · 변경하지 않은 것: 디자인 토큰, 라우팅 엔진 내부, 공통 컴포넌트 카탈로그,
-    MENU / ROLE_HOME 정의, 레이아웃 쉘 스켈레톤, 크로스-롤 pub-sub
-
-  [v2.0.0 — T7 권한·QA (최종)]
-  · 모든 screen 섹션에 data-allowed-roles 메타 전면 주입 완료
-  · screen-forbidden-403 강화: 현재 role/URL 명시, 홈/워크스페이스 전환 버튼
-  · PERMISSION MATRIX 주석 블록 하단 추가 (아래 참조)
-  · window.ORDO_QA.run() 통합 회귀 검증 + 결과 표
-  · DEV 바 [QA] 버튼 추가 (우상단 토스트 패널 PASS/FAIL 표시)
-
-  [v1.6.0 — T6 클라이언트 보완 + 크로스-롤 연결]
-  · 클라이언트 홈 KPI 4번째 교체: "이번 주 리포트 발행률" → "이번 달 비용 집행률"
-    "이번 주 리포트" 섹션은 우측 위젯으로 강등 유지
-  · "담당 PM" 위젯 신설 (클라이언트 홈 우측, 빠른 작업 위)
-  · SLA 기한 포맷 표준화: formatSLA(deadline) 유틸 추가 — "승인 기한 4/21 18:00 · 12h 32m 남음"
-    반영 위치: 대시보드 Action Card, 리포트 센터 리스트·상세
-  · 크로스-롤 pub-sub: window.ORDO_INTAKES / ORDO_PROJECTS / ORDO_SUBMISSIONS
-    - 의뢰 제출 → 관리자 접수함 (맨 위에 추가)
-    - PM 지정 → 클라이언트 홈 "진행 프로젝트" 리스트 추가
-    - 작업자 Task 제출 → 클라이언트 리포트 센터 + 관리자 승인 감독 동시 반영
-  · notification.category 필드 추가 + 역할별 default 필터 프리셋
-  · 프로젝트룸 관리자 전용 탭 3개(재무·투입·계약) DOM 추가 + data-role-scope="admin"
-
-  [v1.5.0 — T5 작업자 MVP]
-  · screen-worker-home 구현: KPI 4장(오늘 마감/투입 진행률/반려 수정/블로커) +
-    히어로 Action 카드 4장 + 오늘 Task 리스트 + 주간 미니 캘린더 +
-    담당 PM 위젯 + 이번 주 투입 공수 프로그레스
-  · screen-worker-tasks 구현: ListDetailLayout 재사용, 필터 5종,
-    Task 카드(컬러바·상태 배지·프로젝트 뱃지), 상세(요구사항·첨부·토론),
-    ActionBar 3버튼 [제출/질문 등록/블로커 신고] — 승인/반려 버튼 DOM 자체 부재
-  · screen-worker-submissions 구현: ListDetailLayout, 필터 6종,
-    제출 내역·검토 피드백·버전 히스토리(Timeline), [재제출/제출 취소] 2버튼
-
-  [v1.4.0 — T4 관리자 2차]
-  · screen-admin-projects 구현: 보드(5컬럼: 제안/계약/실행/검수/종료) + 테이블 뷰 토글,
-    필터(건강도·단계·PM·클라이언트), 건강도 컬러바, 클라이언트사명·계약금 표기
-  · screen-admin-partners 구현: KPI 3장(활성 28 / 대기 3 / 이번 달 5),
-    파트너 테이블(아바타·스킬·가동률 bar·상태·평점·누적), 행 액션 3종,
-    파트너 초대 바텀시트(이메일/역할/스킬 태그)
-  · screen-admin-assignments 구현: 작업자 8명 × 월~금 5일 히트맵,
-    셀 색상 4단계(유휴/적정/경계/과배정), 주간 요약(15%/68%/17%), 재배정 모달
-  · screen-admin-audit 구현: Timeline 컴포넌트 재사용, 사용자·액션·기간·프로젝트 필터,
-    9종 이벤트 타입(의뢰/배정/견적/계약/승인/반려/전환/권한/로그인),
-    CSV 내보내기 placeholder, 읽기 전용 상단 배너
-  · 관리자 placeholder 5개 중 4개 실구현 완료. 남은 placeholder는 admin-project-detail 1개.
-
-  [v1.3.0 — T3 관리자 MVP]
-  · screen-admin-home 구현: KPI 4장 + Hero Action 5장 + 위험 프로젝트 / SLA 위반 승인 + 배정 요약 / 빠른작업
-  · screen-admin-intake-queue 구현: ListDetailLayout 재사용, 의뢰 6건 샘플, PM 지정 모달 alert 수준
-  · screen-admin-approvals 구현: 관리자 전용 필터 + 전사 토글, 상세 ActionBar는 [독촉 / 에스컬레이션] 2버튼만 (승인/반려 버튼 DOM 자체 부재)
-  · 관리자 첫 질문: "지금 내가 개입하지 않으면 무너질 프로젝트/거래/사람이 있는가?" — 5초 답 설계
-
-  [v1.2.0 — T2 컴포넌트 카탈로그]
-  · HTML 상단에 "ORDO COMPONENT CATALOG" 주석 섹션 신설 (7종 컴포넌트 계약서)
-  · ActionCard / KPICard / StatusBadge / FilterTab / ListDetailLayout / Timeline / ProgressTrack
-  · 각 컴포넌트에 .ordo-c-{name} prefix 클래스 부여 (기존 클래스는 유지, 추가만)
-  · 사용 규칙 6개 bullet + DEV 전용 #components-gallery 화면 신설
-
-  [v1.1.0 — T1 라우팅·role 엔진]
-  · SCREENS 상수 확장: 기존 9개 + admin/worker placeholder 14개 + select-workspace + forbidden-403 + components-gallery
-  · ROLE 전역 상태: window.ORDO_ROLE getter/setter, localStorage 'ordo_active_role' 동기화, 기본값 'client'
-  · body 클래스 3-way 토글: setShell(role, authOff) → role-admin/role-client/role-worker
-  · 사이드바·드로어 메뉴 동적 렌더: renderSideMenu(role) / renderDrawerMenu(role), MENU.{admin|client|worker}
-  · navigate() 가드: data-allowed-roles 위반 시 screen-forbidden-403
-  · select-workspace: 로그인 후 역할 선택 화면 (3개 카드)
-  · DEV 네비게이터: 역할 스위처 pill(admin/client/worker) + placeholder 화면 바로가기
-
-  [v1.0.0 최종 수정 내역]
-  · DEV 네비게이터 z-index 60 (랜딩 헤더와의 충돌 해소)
-  · 뷰포트 전환 시 드로어·알림 드롭다운 자동 정리 (resize 리스너)
-  · auth-off 쉘 제어 CSS 정리 (사이드바 flex-col → display:flex)
-  · 버전 표기 v1.0.0 통일 (프로필 하단 포함)
-
-  [이전 릴리스 내역]
-  R4-B: 반응형 쉘 제어를 auth-off/auth-on CSS 규칙으로 재설계
-        랜딩 IR 내러티브(HOW 4단계 / Pain 3 / Principles / Flow / Pricing / FAQ) 재구성
-        Hero 그라디언트 제거 + 운영 콘솔 와이어프레임 SVG 추가
-  R3:   변경 검토 허브 통합 · 문서 버전 트레일 · 알림/마이페이지 통합
-  R2:   대시보드·프로젝트룸·리포트 센터 + 공통 레이아웃 쉘
-  R1:   랜딩 · 로그인 + 디자인 시스템 기준점
-
-  [화면 목록]
-  ── 인증 전 ──────────────────────────────────────────────
-  1. screen-landing           랜딩 / 서비스 소개 (/)
-  2. screen-auth              로그인 / 회원가입 (/auth)
-  3. screen-terms             이용약관 초안 화면 (/terms)
-  4. screen-privacy           개인정보처리방침 초안 화면 (/privacy)
-  5. screen-support           고객지원 초안 화면 (/support)
-  6. screen-select-workspace  멀티롤 fallback 전환 화면 (/select-workspace)
-
-  ── 인증 후 ──────────────────────────────────────────────
-  7. screen-dashboard         클라이언트 요약 홈 / 이동 허브 (/client)
-  8. screen-project-room      프로젝트 목록·진행률·우선순위·담당 PM
-  9. screen-action-room       지금 응답/승인이 필요한 조치 항목
- 10. screen-report-room       리포트·승인·변경 검토 허브
- 11. screen-activity-room     완료된 작업·승인 기록·업로드·변경 이력 타임라인
- 12. screen-pm-room           담당 PM별 상태와 연결
- 13. screen-work-suggestion-room  다음 업무 제안
- 14. screen-project-detail    프로젝트 상세 (/client/projects/:id)
- 15. screen-project-timeline-feed  deprecated alias → activity-room
- 16. screen-reports           legacy alias → report-room
- 17. screen-changes           deprecated alias → report-room
- 18. screen-documents         문서·산출물 허브 (/client/documents)   ★R3
- 19. screen-profile           알림·마이페이지 (/client/profile)      ★R3
- 20. screen-pm-event-compose   PM 이벤트 작성 (내부 운영, 임시 admin 권한)
- 21. screen-admin-timeline-view 관리자(=PM) 타임라인 열람 (/admin/projects/:id/timeline)
-
-  [디자인 토큰]
-  컬러: bg/bd/tx/brand/st(상태)  ·  폰트: Pretendard + Inter + Orbitron(로고)
-  그림자: subtle / card / modal  ·  라운드: 8 / 12 / 16
-
+  Historical implementation details belong in README.md, STRUCTURE.md, BUILD.md,
+  or Git history, not as a long shipped HTML version log.
 ================================================================================
 -->
 
@@ -270,17 +35,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
 
-<!-- ========== Tailwind CDN ========== -->
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- ========== Tailwind utilities (local build) ========== -->
+<link rel="stylesheet" href="./app/styles/tailwind.build.css" />
 
 <!-- ========== Lucide 아이콘 ========== -->
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-
-<script src="./app/config/tailwind.config.js"></script>
+<script src="./app/vendor/lucide/lucide.min.js"></script>
 
 <!--
 ================================================================================
-  ORDO COMPONENT CATALOG (v1.2.0 — T2 컴포넌트 카탈로그)
+  ORDO COMPONENT CATALOG - 8 shared components
 ================================================================================
 
   이 카탈로그는 "신규 화면을 찍어낼 때 참조할 공통 컴포넌트 계약서"다.
@@ -361,8 +124,8 @@
       <div class="action-bar ordo-c-action-bar">…버튼…</div>
       <div class="bottom-sheet ordo-c-bottom-sheet" hidden>…시트…</div>
     </div>
-  · 기존 screen-report-room/documents 가 이 패턴을 따른다.
-  · screen-reports는 legacy alias, screen-changes는 deprecated alias DOM으로만 유지한다.
+  · 현재 화면에서는 screen-approvals와 documents 계열이 이 패턴을 따른다.
+  · legacy reports/changes DOM은 현재 route reset 구조에서 유지하지 않는다.
 
   ─────────────────────────────────────────────────────────────
   6. Timeline (ol)  ( .ordo-c-timeline )
@@ -458,11 +221,11 @@
 
 <body class="min-h-screen auth-off role-client">
 
-<!-- [v2.1.0 — T8] 개발자 모드 캡션 (auth-on + dev_mode='on' 일 때만 보임) -->
-<div id="devModeCaption">개발자 모드 (실사용자 빌드에서는 자동 제거)</div>
+<!-- 개발자 모드 캡션: auth-on + dev_mode='on' 일 때만 보임 -->
+<div id="devModeCaption">개발자 모드</div>
 
 <!-- ================================================================
-     개발용 상단 네비게이터 — Phase 2에서 제거 예정
+     개발용 상단 네비게이터: dev_mode='on' 일 때만 표시
      ================================================================ -->
 <div id="devNav" class="no-print fixed top-2 left-1/2 -translate-x-1/2 z-[60] bg-white border border-bd-emphasis rounded-lg shadow-subtle px-2 py-1 flex flex-col gap-1 text-[11px] max-w-[calc(100vw-1rem)]">
   <!-- 상단: 역할 스위처 + 유틸 -->
@@ -1719,7 +1482,7 @@
   </header>
   <div class="pt-16 min-h-screen bg-bg-secondary">
     <main class="terms-document w-full max-w-[900px] min-w-0 mx-auto px-4 lg:px-8 py-10 lg:py-14 overflow-x-hidden">
-      
+
       <div class="terms-content-card w-full max-w-full min-w-0 overflow-hidden bg-white border border-bd-default rounded-xl shadow-subtle p-6 lg:p-8">
         <div class="text-[11px] font-semibold tracking-widest text-tx-tertiary mb-2">TERMS OF SERVICE</div>
         <h1 class="text-[24px] lg:text-[30px] font-semibold text-tx-primary">이용약관</h1>
@@ -1921,7 +1684,7 @@
   </header>
   <div class="pt-16 min-h-screen bg-bg-secondary">
     <main class="privacy-document w-full max-w-[900px] min-w-0 mx-auto px-4 lg:px-8 py-10 lg:py-14 overflow-x-hidden">
-      
+
       <div class="privacy-content-card w-full max-w-full min-w-0 overflow-hidden bg-white border border-bd-default rounded-xl shadow-subtle p-6 lg:p-8">
         <div class="text-[11px] font-semibold tracking-widest text-tx-tertiary mb-2">PRIVACY POLICY</div>
         <h1 class="text-[24px] lg:text-[30px] font-semibold text-tx-primary">개인정보처리방침</h1>
@@ -2208,7 +1971,7 @@
   </header>
   <div class="pt-16 min-h-screen bg-bg-secondary">
     <main class="support-document w-full max-w-[900px] min-w-0 mx-auto px-4 lg:px-8 py-10 lg:py-14 overflow-x-hidden">
-      
+
       <div class="support-content-card w-full max-w-full min-w-0 overflow-hidden bg-white border border-bd-default rounded-xl shadow-subtle p-6 lg:p-8">
         <div class="text-[11px] font-semibold tracking-widest text-tx-tertiary mb-2">SUPPORT CENTER</div>
         <h1 class="text-[24px] lg:text-[30px] font-semibold text-tx-primary">고객지원</h1>
@@ -3284,9 +3047,9 @@
 </section>
 
 <!-- ================================================================
-     [v1.5.0 — T5] 작업자 MVP: worker-home / worker-tasks / worker-submissions
-     나머지 3개(task-detail / project / documents)는 placeholder 유지
+     Worker workspace: worker-home / worker-cards
      ================================================================ -->
+
 
 <!-- ============================================================
      screen-worker-home (/worker)
@@ -3340,15 +3103,15 @@
 
 
 <!-- ============================================================
-     screen-worker-tasks (/worker/tasks)
-     ListDetailLayout · 필터 5종 · ActionBar 3버튼 (승인/반려 없음)
+     screen-components-gallery (DEV only)
      ============================================================ -->
+
 <section id="screen-components-gallery" class="screen">
   <div class="max-w-[1200px] mx-auto px-4 lg:px-6 py-5 lg:py-8">
     <header class="mb-6">
       <div class="text-[11px] font-semibold tracking-widest text-tx-tertiary">DEV · COMPONENT CATALOG</div>
       <h1 class="text-[22px] lg:text-[28px] font-semibold mt-1">ORDO Component Gallery</h1>
-      <p class="text-[13px] text-tx-secondary mt-1">7종 공통 컴포넌트의 시각 카탈로그. 이후 턴에서 화면 지시할 때 참조점.</p>
+      <p class="text-[13px] text-tx-secondary mt-1">8 shared components for screen composition references.</p>
     </header>
 
     <!-- 1. ActionCard -->
@@ -3513,8 +3276,38 @@
       </div>
     </section>
 
+    <!-- 8. ModuleCard -->
+    <section class="gallery-section">
+      <div class="gallery-label">8. ModuleCard - .ordo-c-module-card</div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <article class="ordo-c-module-card action-card group relative bg-white border border-bd-default rounded-xl pl-5 pr-4 py-4 hover:border-bd-emphasis shadow-subtle">
+          <span class="bar-l bg-st-pendfg"></span>
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
+            <span class="ordo-c-status-badge inline-flex items-center gap-1.5 h-6 px-2 rounded-md bg-st-pendbg border border-st-pendbd text-st-pendfg text-[11px] font-semibold"><span class="dot bg-st-pendfg"></span>review</span>
+            <span class="text-[12px] text-tx-tertiary truncate">Auth / Gate 2</span>
+          </div>
+          <h3 class="text-[14px] text-tx-primary font-semibold leading-snug">Email login module</h3>
+          <div class="flex items-center justify-between gap-2 mt-2 text-[12px] text-tx-secondary">
+            <span>Worker / MH 28/40 / D-2</span>
+            <span class="text-tx-tertiary whitespace-nowrap">QC 3/5 / files 2 / comments 5</span>
+          </div>
+        </article>
+        <article class="ordo-c-module-card action-card group relative bg-white border border-bd-default rounded-xl pl-5 pr-4 py-4 hover:border-bd-emphasis shadow-subtle">
+          <span class="bar-l bg-st-okfg"></span>
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
+            <span class="ordo-c-status-badge inline-flex items-center gap-1.5 h-6 px-2 rounded-md bg-st-okbg border border-st-okbd text-st-okfg text-[11px] font-semibold"><span class="dot bg-st-okfg"></span>approved</span>
+            <span class="text-[12px] text-tx-tertiary truncate">Design / Gate 1</span>
+          </div>
+          <h3 class="text-[14px] text-tx-primary font-semibold leading-snug">Brand guidebook</h3>
+          <div class="flex items-center justify-between gap-2 mt-2 text-[12px] text-tx-secondary">
+            <span>Designer / MH 12/16 / done</span>
+            <span class="text-tx-tertiary whitespace-nowrap">QC 5/5 / files 3 / comments 2</span>
+          </div>
+        </article>
+      </div>
+    </section>
     <div class="text-center text-[11px] text-tx-tertiary pt-4">
-  <div class="logo-ordo tracking-widest">ORDOSPACE COMPONENT CATALOG v1.2.0</div>
+  <div class="logo-ordo tracking-widest">ORDOSPACE COMPONENT CATALOG - 8 components</div>
     </div>
   </div>
 </section>
@@ -3541,7 +3334,6 @@
 <script src="./app/repos/room.repo.js"></script>
 <script src="./app/ui/room.ui.js"></script>
 <script src="./app/ui/workspace.ui.js"></script>
-<script src="./app/screens/room-dashboard.screen.js"></script>
 <script src="./app/router/hash-router.js"></script>
 <script src="./app/screens/client-workspace.screen.js"></script>
 <script src="./app/screens/report-center.screen.js"></script>
@@ -3552,67 +3344,11 @@
 <script src="./app/qa/runtime-qa.js"></script>
 
 <!--
-  ===============================================================
-  변경 로그 (Phase 1 최종)
-  R1: 랜딩 / 로그인 · 회원가입 — 디자인 시스템 기준점
-  R2: 대시보드 / 프로젝트룸 / 리포트 · 승인 센터 — 로그인 후 메인 경험
-      · 공통 레이아웃 쉘(사이드바 · 탑바 · 하단 탭바 · 드로어) 추가
-      · Action Card / Status Badge / Bottom Sheet 컴포넌트 확장
-      · 해시 라우팅 + 화면 간 딥링크(대시보드 → 리포트 상세) 구현
-  R3: 이슈 · 변경 센터 / 문서 · 산출물 허브 / 알림 · 마이페이지
-      · 이슈 ↔ 변경 요청 분리 · 영향 분석 전용 뷰
-      · 문서 버전 히스토리 + 연결된 항목 트레일
-      · 알림 유형별 채널 · 마이 설정
-      · 탑바 알림 드롭다운 + 전체 9화면 통합 라우팅
-      · 로고: ORDO (Orbitron Futuristic)로 통일, 아이콘 제거
-  R4-B: 랜딩 IR 내러티브 재구성 + 반응형 버그 전면 수정
-      · 반응형 쉘 제어를 body.auth-on/.auth-off CSS 규칙으로 재설계
-        (기존 toggle('hidden') + lg:flex/lg:hidden 충돌 해결)
-      · 랜딩: Hero(숫자 지표 3개 + 운영 콘솔 와이어프레임 SVG) →
-              HOW(01~04) → PAIN(3개 Pain/Solution) → 운영 원칙 4개 →
-              운영 흐름(Flow Map) → 축약 Pricing → FAQ 6개 → 푸터
-      · Hero 그라디언트·그리드 패턴 opacity 15%로 완화 (슬롭 제거)
-      · '파트너 로그인' → '로그인'
-      · DEV 네비게이터 토글/재오픈 pill 추가, localStorage 'dev_nav_hidden' 유지
-      · 모바일 알림 dot 축소 (2x2 → 1.5x1.5), 승인 검토 버튼 nowrap
-      · 모바일 탭바 min-h-44px 유지 · 활성 시 brand color + font-semibold
-  v1.0.0 (Phase 1 최종): R4-B 잔여 버그 수정 + 산출물 확정
-  v1.1.0 (T1): 라우팅·role 엔진 / SCREENS 확장 / select-workspace / forbidden-403
-  v1.2.0 (T2): 컴포넌트 카탈로그 7종 + DEV gallery
-  v1.3.0 (T3): 관리자 MVP (home / intake-queue / approvals)
-  v1.4.0 (T4): 관리자 2차 (projects / partners / assignments / audit)
-  v1.5.0 (T5): 작업자 MVP 3화면 (home / tasks / submissions)
-               · 작업자 화면 어디에도 "승인" "반려" 버튼 DOM 부재
-               · ActionBar: [제출하기 / 질문 등록 / 블로커 신고] 3버튼
-  v1.6.0 (T6): 클라이언트 보완 + 크로스-롤 연결
-               · 클라 홈 KPI 4번째: 이번 달 비용 집행률 (52% · 전월 +8%p)
-               · 담당 PM 위젯 신설 (사이드바 하단 프로필 톤)
-               · SLA 포맷 표준화: formatSLA(deadline) 유틸
-               · ORDO_INTAKES / ORDO_PROJECTS / ORDO_SUBMISSIONS pub-sub
-               · notification.category 역할별 프리셋
-               · 프로젝트룸 재무/투입/계약 탭 (data-role-scope="admin")
-  v2.0.0 (T7): 권한 메타 + QA 자동화
-               · 전 screen에 data-allowed-roles 주입
-               · screen-forbidden-403 강화 (URL 표시 + 전환 버튼)
-               · PERMISSION MATRIX 주석 블록 추가
-               · window.ORDO_QA.run() 12종 검증 자동화 (v2.1.0에서 4종 추가)
-               · DEV 바 [QA] 버튼 + 우상단 토스트 PASS/FAIL
-  v2.1.0 (T8): 랜딩 파트너 진입 정리 / DEV 네비 격리 / placeholder 4건 실구현 외 9건 보정
-  v2.2.0 (R1): 랜딩 CTA 전환. Hero 직행 의뢰 제거, #how·#get-started 2단 유도로 교체
-  v2.3.0 (Hero-R1): Hero 전면 리프레시. H1 과정 개시 프레임, 지표 before→after 비교 구조,
-                    헤더·Hero 중복 #auth 링크 2건 정리 ("초대 받으셨나요?" 마이크로/텍스트 링크 제거)
-  v2.4.0: 랜딩 역할 분기 제거 + 로그인 role 자동 진입 + intake 보조 경로화 + 카드형 운영 흐름 강화
-  v2.5.0: 타임라인 DOM 누출 제거 + admin 타임라인 전용 화면 + PM 작성 동선 403 덫 해소
-  v2.6.0: 개발 이관 기준선 정리. #notifications 제거, profile 탭 진입 분기,
-          terms/privacy/support 초안 화면 추가, wkTaskDetailBody 중복 ID 제거
-  v3.0: Dashboard Hub IA + KPI summary data + report-room 공식 라우트 +
-          reports legacy alias + changes deprecated alias + mobile drawer 안정화
-  버전: v3.0 (Dashboard Hub IA + Navigation Cleanup, 2026-04-28)
-  ===============================================================
+  Release note:
+  This shipped HTML keeps only the current baseline summary above.
+  Detailed historical notes were moved out of the runtime file to keep docs and implementation aligned.
 -->
 
 </body>
 </html>
-
-
 

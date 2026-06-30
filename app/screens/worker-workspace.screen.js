@@ -270,5 +270,83 @@ function workerCardSummaryHtml(c,selected,attr){const t=moduleTone(c),q=c.qcChec
 function renderWorkerHome(){const cards=currentWorkerCards();const weekly=ORDO_WORKER_WEEKLY_MH[ORDO_CURRENT_WORKER]||{logged:0,target:0};const inProgress=cards.filter(c=>c.status==='in_progress');const revisions=cards.filter(c=>c.status==='revision');const todayDue=cards.filter(c=>c.dueDate===todayDateText()&&!['done','approved'].includes(c.status));const pending=cards.filter(c=>c.status==='pending');setHtml('workerHomeKpis',moduleMetric('진행중',inProgress.length+'건','현재 작업 중')+moduleMetric('수정 필요',revisions.length+'건','PM 수정 요청',revisions.length?'text-st-critfg':'')+moduleMetric('오늘 마감',todayDue.length+'건','완료/승인 제외',todayDue.length?'text-st-warnfg':'')+moduleMetric('이번주 MH',weekly.logged+'/'+weekly.target,'workLogs 합산 샘플'));setHtml('workerHomeRevisions',revisions.map(c=>{const last=(c.comments||[]).slice().reverse().find(cm=>cm.role==='admin'||cm.author);return '<div>'+workerCardSummaryHtml(c,false,'data-worker-home-card')+'<div class="mt-2 rounded-lg border border-st-critbd bg-st-critbg px-3 py-2 text-[12px] text-st-critfg">PM 코멘트: '+moduleEsc(last?.text||'수정 요청 코멘트를 확인하세요.')+'</div></div>';}).join('')||'<div class="lg:col-span-2 rounded-xl border border-dashed border-bd-default bg-bg-secondary p-5 text-[13px] text-tx-secondary">수정 필요 Module이 없습니다.</div>');setHtml('workerHomeInProgress',inProgress.map(c=>workerCardSummaryHtml(c,false,'data-worker-home-card')).join('')||'<div class="lg:col-span-2 rounded-xl border border-dashed border-bd-default bg-bg-secondary p-5 text-[13px] text-tx-secondary">진행 중 Module이 없습니다.</div>');setHtml('workerHomePending',pending.map(c=>'<button type="button" data-worker-home-card="'+moduleEsc(c.id)+'" class="w-full flex items-center justify-between gap-3 px-4 lg:px-5 py-3 text-left hover:bg-bg-secondary"><span class="text-[13px] font-semibold text-tx-primary">'+moduleEsc(c.spec)+' — '+moduleEsc(c.module)+'</span><span class="text-[12px] text-tx-tertiary whitespace-nowrap">'+moduleEsc(c.dueDate||'-')+'</span></button>').join('')||'<div class="px-4 lg:px-5 py-5 text-[13px] text-tx-secondary">대기 중인 Module이 없습니다.</div>');document.querySelectorAll('[data-worker-home-card]').forEach(btn=>btn.addEventListener('click',()=>{const id=btn.getAttribute('data-worker-home-card');location.hash='#worker-cards?card='+encodeURIComponent(id);if(typeof navigate==='function')navigate(location.hash);}));if(window.refreshIcons)window.refreshIcons();else if(window.lucide)window.lucide.createIcons();}
 function workerDetailHtml(c){if(!c)return '<div class="h-full min-h-[420px] flex items-center justify-center rounded-xl border border-dashed border-bd-default bg-bg-secondary text-[13px] font-semibold text-tx-secondary">표시할 작업이 없습니다.</div>';const q=c.qcChecklist||[],qc=q.map((item,i)=>'<label class="flex items-center justify-between gap-3 py-2 text-[13px]"><span>'+moduleEsc(item.label)+'</span><input type="checkbox" data-worker-qc-index="'+i+'" '+(item.passed?'checked':'')+' class="w-4 h-4 rounded border-bd-default text-brand-primary"></label>').join('')||'<div class="py-2 text-[13px] text-tx-tertiary">등록된 QC 체크리스트가 없습니다.</div>';const logs=(c.workLogs||[]).map(log=>'<li class="py-2 text-[13px]"><div class="text-[11px] text-tx-tertiary">'+moduleEsc(displayDate(log.date))+'</div><div class="text-tx-secondary mt-0.5">'+moduleEsc(log.text||log.hours+'h 기록')+'</div></li>').join('')||'<li class="py-2 text-[13px] text-tx-tertiary">아직 작업 기록이 없습니다.</li>';const files=(c.attachments||[]).map(a=>'<a href="'+moduleEsc(a.url||'#')+'" class="flex items-center justify-between gap-3 py-2 text-[13px] hover:text-brand-primary"><span>📎 '+moduleEsc(a.name)+'</span><span class="text-[11px] text-tx-tertiary">'+moduleEsc(a.date||'-')+'</span></a>').join('')||'<div class="py-2 text-[13px] text-tx-tertiary">첨부 파일이 없습니다.</div>';const comments=(c.comments||[]).slice().sort((a,b)=>dateRank(a.date)-dateRank(b.date)).map(cm=>'<article class="py-3"><div class="flex items-center justify-between gap-3 text-[11px] text-tx-tertiary"><span>'+moduleEsc(cm.author||cm.role||'comment')+'</span><span>'+moduleEsc(displayDate(cm.date))+'</span></div><p class="text-[13px] text-tx-secondary mt-1 leading-relaxed">'+moduleEsc(cm.text)+'</p></article>').join('')||'<div class="py-3 text-[13px] text-tx-tertiary">코멘트가 없습니다.</div>';return '<div class="flex items-start justify-between gap-3"><div><p class="text-[11px] text-tx-tertiary">'+moduleEsc(c.specCode)+' · '+moduleEsc(c.gateRef)+'</p><h2 class="text-[20px] lg:text-[22px] font-semibold mt-1">'+moduleEsc(c.module)+'</h2><p class="text-[13px] text-tx-secondary mt-2">'+moduleEsc(c.dial)+' · 마감 '+moduleEsc(c.dueDate||'-')+' · MH '+moduleEsc(c.mhActual)+'/'+moduleEsc(c.mhEstimate)+'</p></div>'+statusBadgeHtml(c.status)+'</div><details class="mt-5 rounded-xl border border-bd-default bg-bg-secondary p-4" open><summary class="cursor-pointer text-[13px] font-semibold">Recipe 참조</summary><p class="text-[13px] text-tx-secondary mt-3 leading-relaxed">도구: Claude Code → Cursor │ 공정: 스키마→API→UI→테스트 │ <a href="#" class="text-brand-primary font-semibold">전체 보기</a></p></details><div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4"><section class="rounded-xl border border-bd-default p-4"><h3 class="text-[13px] font-semibold mb-2">QC 체크리스트</h3><div class="divide-y divide-bd-default">'+qc+'</div></section><section class="rounded-xl border border-bd-default p-4"><div class="flex items-center justify-between gap-3 mb-2"><h3 class="text-[13px] font-semibold">작업 기록</h3><button type="button" data-worker-action="log" class="text-[12px] font-semibold text-tx-secondary hover:text-tx-primary">+ 기록 추가</button></div><ul class="divide-y divide-bd-default">'+logs+'</ul></section><section class="rounded-xl border border-bd-default p-4"><div class="flex items-center justify-between gap-3 mb-2"><h3 class="text-[13px] font-semibold">산출물</h3><button type="button" data-worker-action="attach" class="text-[12px] font-semibold text-tx-secondary hover:text-tx-primary">+ 첨부</button></div><div class="divide-y divide-bd-default">'+files+'</div></section><section class="rounded-xl border border-bd-default p-4"><h3 class="text-[13px] font-semibold mb-1">코멘트 스레드</h3><div class="divide-y divide-bd-default">'+comments+'</div></section></div><div class="mt-5 flex flex-col sm:flex-row sm:justify-end gap-2"><button type="button" data-worker-action="log" class="h-10 px-4 rounded-lg border border-bd-default hover:bg-bg-secondary text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"><i data-lucide="clock-plus" class="w-4 h-4"></i>작업 기록 추가</button><button type="button" data-worker-action="attach" class="h-10 px-4 rounded-lg border border-bd-default hover:bg-bg-secondary text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"><i data-lucide="paperclip" class="w-4 h-4"></i>파일 첨부</button><button type="button" data-worker-action="review" class="h-10 px-4 rounded-lg bg-brand-primary hover:bg-brand-hover text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"><i data-lucide="send" class="w-4 h-4"></i>리뷰 요청</button></div>';}
 function bindWorkerDetailActions(card){document.querySelectorAll('[data-worker-qc-index]').forEach(input=>input.addEventListener('change',()=>{const i=Number(input.getAttribute('data-worker-qc-index'));if(card.qcChecklist?.[i])card.qcChecklist[i].passed=input.checked;renderWorkerCards();renderWorkerHome();}));document.querySelectorAll('[data-worker-action="log"]').forEach(btn=>btn.addEventListener('click',()=>{const text=prompt('작업 기록을 입력하세요.');if(!text||!text.trim())return;card.workLogs=Array.isArray(card.workLogs)?card.workLogs:[];card.workLogs.push({date:nowDisplayText(),text:text.trim()});renderWorkerCards();window.ordoToast?.('작업 기록이 추가되었습니다','ok');}));document.querySelectorAll('[data-worker-action="attach"]').forEach(btn=>btn.addEventListener('click',()=>{const name=prompt('첨부할 파일명을 입력하세요.');if(!name||!name.trim())return;card.attachments=Array.isArray(card.attachments)?card.attachments:[];card.attachments.push({name:name.trim(),url:'#',size:'-',date:todayDateText()});renderWorkerCards();window.ordoToast?.('파일 첨부가 추가되었습니다','ok');}));document.querySelectorAll('[data-worker-action="review"]').forEach(btn=>btn.addEventListener('click',()=>{card.status='review';card.comments=Array.isArray(card.comments)?card.comments:[];card.comments.push({role:'worker',author:(ORDO_MODULE_PEOPLE[ORDO_CURRENT_WORKER]?.name||'작업자'),text:'리뷰 요청: PM 알림 전송',date:nowDisplayText()});renderWorkerCards();renderWorkerHome();window.ordoToast?.('PM에게 리뷰 요청 알림을 보냈습니다','ok');}));}
-function renderWorkerCards(){const params=routeParams();if(_workerRouteKey!==location.hash){const f=params.get('filter');_workerCardFilter=f||'all';_workerSelectedCardId=params.get('card')||_workerSelectedCardId;_workerRouteKey=location.hash;}const all=sortByDueSoon(currentWorkerCards());const revisions=all.filter(c=>c.status==='revision');const list=workerFilterCards(all,_workerCardFilter);if(!_workerSelectedCardId||!all.some(c=>c.id===_workerSelectedCardId))_workerSelectedCardId=list[0]?.id||all[0]?.id||null;const active=list.find(c=>c.id===_workerSelectedCardId)||all.find(c=>c.id===_workerSelectedCardId)||list[0]||all[0];if(active)_workerSelectedCardId=active.id;const badge=document.getElementById('workerRevisionBadge');if(badge)badge.textContent=String(revisions.length);const count=document.getElementById('workerCardCount');if(count)count.textContent=list.length+'건';document.querySelectorAll('[data-worker-filter]').forEach(btn=>{const activeFilter=btn.getAttribute('data-worker-filter')===_workerCardFilter;btn.classList.toggle('bg-brand-primary',activeFilter);btn.classList.toggle('text-white',activeFilter);if(btn.getAttribute('data-worker-filter')!=='revision'){btn.classList.toggle('border',!activeFilter);btn.classList.toggle('border-bd-default',!activeFilter);btn.classList.toggle('bg-white',!activeFilter);btn.classList.toggle('text-tx-secondary',!activeFilter);}});setHtml('workerCardList',list.map(c=>'<div class="p-3">'+workerCardSummaryHtml(c,c.id===_workerSelectedCardId,'data-worker-card')+'</div>').join('')||'<div class="p-6 text-center text-[13px] text-tx-secondary">조건에 맞는 작업이 없습니다.</div>');setHtml('workerCardDetail',workerDetailHtml(active));document.querySelectorAll('[data-worker-filter]').forEach(btn=>btn.onclick=()=>{_workerCardFilter=btn.getAttribute('data-worker-filter')||'all';_workerRouteKey=location.hash;renderWorkerCards();});document.querySelectorAll('[data-worker-card]').forEach(btn=>btn.addEventListener('click',()=>{_workerSelectedCardId=btn.getAttribute('data-worker-card');renderWorkerCards();}));if(active)bindWorkerDetailActions(active);if(window.refreshIcons)window.refreshIcons();else if(window.lucide)window.lucide.createIcons();}
+
+function syncWorkerRouteState(){
+  const params = routeParams();
+  if (_workerRouteKey !== location.hash) {
+    const f = params.get('filter');
+    _workerCardFilter = f || 'all';
+    _workerSelectedCardId = params.get('card') || _workerSelectedCardId;
+    _workerRouteKey = location.hash;
+  }
+}
+
+function resolveWorkerActiveCard(all, list){
+  if (!_workerSelectedCardId || !all.some(function(c){ return c.id === _workerSelectedCardId; })) {
+    _workerSelectedCardId = list[0]?.id || all[0]?.id || null;
+  }
+  const active = list.find(function(c){ return c.id === _workerSelectedCardId; })
+    || all.find(function(c){ return c.id === _workerSelectedCardId; })
+    || list[0]
+    || all[0];
+  if (active) _workerSelectedCardId = active.id;
+  return active;
+}
+
+function renderWorkerFilterButtons(){
+  document.querySelectorAll('[data-worker-filter]').forEach(function(btn){
+    const activeFilter = btn.getAttribute('data-worker-filter') === _workerCardFilter;
+    btn.classList.toggle('bg-brand-primary', activeFilter);
+    btn.classList.toggle('text-white', activeFilter);
+    if (btn.getAttribute('data-worker-filter') !== 'revision') {
+      btn.classList.toggle('border', !activeFilter);
+      btn.classList.toggle('border-bd-default', !activeFilter);
+      btn.classList.toggle('bg-white', !activeFilter);
+      btn.classList.toggle('text-tx-secondary', !activeFilter);
+    }
+  });
+}
+
+function renderWorkerCardList(list){
+  const count = document.getElementById('workerCardCount');
+  if (count) count.textContent = list.length + '\uAC74';
+  const empty = '<div class="p-6 text-center text-[13px] text-tx-secondary">\uC870\uAC74\uC5D0 \uB9DE\uB294 \uC791\uC5C5\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.</div>';
+  setHtml('workerCardList', list.map(function(c){
+    return '<div class="p-3">' + workerCardSummaryHtml(c, c.id === _workerSelectedCardId, 'data-worker-card') + '</div>';
+  }).join('') || empty);
+}
+
+function bindWorkerCardControls(){
+  document.querySelectorAll('[data-worker-filter]').forEach(function(btn){
+    btn.onclick = function(){
+      _workerCardFilter = btn.getAttribute('data-worker-filter') || 'all';
+      _workerRouteKey = location.hash;
+      renderWorkerCards();
+    };
+  });
+  document.querySelectorAll('[data-worker-card]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      _workerSelectedCardId = btn.getAttribute('data-worker-card');
+      renderWorkerCards();
+    });
+  });
+}
+
+function renderWorkerCards(){
+  syncWorkerRouteState();
+  const all = sortByDueSoon(currentWorkerCards());
+  const revisions = all.filter(function(c){ return c.status === 'revision'; });
+  const list = workerFilterCards(all, _workerCardFilter);
+  const active = resolveWorkerActiveCard(all, list);
+  const badge = document.getElementById('workerRevisionBadge');
+  if (badge) badge.textContent = String(revisions.length);
+
+  renderWorkerFilterButtons();
+  renderWorkerCardList(list);
+  setHtml('workerCardDetail', workerDetailHtml(active));
+  bindWorkerCardControls();
+  if (active) bindWorkerDetailActions(active);
+  if (window.refreshIcons) window.refreshIcons();
+  else if (window.lucide) window.lucide.createIcons();
+}
 function renderWorkerCardsScreen(){renderWorkerCards();}

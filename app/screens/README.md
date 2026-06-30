@@ -1,24 +1,36 @@
 # screens
 
-화면 파일은 사용자가 실제로 보는 페이지나 뷰의 동작을 담당합니다. 서비스, repo, UI 보조 함수를 호출할 수 있지만, 한 화면 단위 흐름에 집중해야 합니다.
+Screen files own user-visible role surfaces. They may call services, repos, and UI helpers, but they should stay focused on rendering a screen-level flow.
 
-## 현재 파일
+## Current Files
 
 - `auth.screen.js`
-  - 로그인, 비밀번호 찾기, 비밀번호 재설정, 소셜 로그인 mock 진입, 인증 화면 전환을 담당합니다.
-  - 가짜 로그인 세션을 만들 때 `app/services/session.service.js`를 호출합니다.
+  - Login, password recovery, password reset, signup modal entry, and fake login entry.
+  - Calls `app/services/session.service.js` when creating a fake login session.
 
 - `client-workspace.screen.js`
-  - 클라이언트 대시보드, 프로젝트 타임라인, 카드 상세 모달, 산출물 탭, 승인 검토 흐름을 담당합니다.
-  - 정적 프로토타입을 단계적으로 분리하는 중이므로, 현재는 `app/main.js`의 ModuleCard 보조 함수를 함께 사용합니다.
+  - Client dashboard, project view, approval flow, card detail modal, and deliverable approval interactions.
+  - Uses ModuleCard helpers while the static prototype continues to be split.
 
-- `room-dashboard.screen.js`
-  - 긴급 액션, 활동 피드, 주간 리포트, 제안, 룸 문맥 라벨 같은 대시보드 허브 위젯을 렌더링합니다.
-  - 계산된 값은 `app/repos/room.repo.js`를 통해 읽고, 화면 출력은 이 파일에서 담당합니다.
+- `report-center.screen.js`
+  - Report center rendering and approval/rejection sheet behavior.
 
-## 다음 후보
+- `documents.screen.js`
+  - Document, change request, profile, terms, privacy, and support screens.
 
-- 관리자 화면.
-- 작업자 화면.
+- `admin-workspace.screen.js`
+  - Admin home, project management, ModuleCard management, team/resource, and audit screens.
+  - This file is intentionally left for feedback item 5 because it still contains large template renderers.
 
-스프린트 5 과제 기준으로는 현재 화면 분리만으로 충분합니다. 관리자/작업자 화면은 해당 대시보드를 더 깊게 개발할 때 나중에 분리하면 됩니다.
+- `worker-workspace.screen.js`
+  - Worker home and worker card/task screens.
+
+## Current Route Surface
+
+The canonical screen list is in `app/config/app.config.js`.
+
+- Client: `dashboard`, `project`, `approvals`, `profile`
+- Worker: `worker-home`, `worker-cards`
+- Admin: `admin-home`, `admin-projects`, `admin-cards`, `admin-team`, `admin-audit`
+
+Deleted room and older task/report screens are handled through aliases or QA deny-list checks, not through live screen DOM.

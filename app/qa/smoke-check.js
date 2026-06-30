@@ -62,11 +62,46 @@ const ROUTES = [
     renderTarget: '#adminHomeKpis',
   },
   {
+    name: 'admin cards',
+    role: 'admin',
+    hash: 'admin-cards',
+    screenId: 'screen-admin-cards',
+    renderTarget: '#adminCardDetail',
+  },
+  {
+    name: 'admin projects',
+    role: 'admin',
+    hash: 'admin-projects',
+    screenId: 'screen-admin-projects',
+    renderTarget: '#adminProjectDetail',
+  },
+  {
+    name: 'admin team',
+    role: 'admin',
+    hash: 'admin-team',
+    screenId: 'screen-admin-team',
+    renderTarget: '#adminTeamHeatmapKpis',
+  },
+  {
+    name: 'admin audit',
+    role: 'admin',
+    hash: 'admin-audit',
+    screenId: 'screen-admin-audit',
+    renderTarget: '#auditTimeline',
+  },
+  {
     name: 'worker home',
     role: 'worker',
     hash: 'worker-home',
     screenId: 'screen-worker-home',
     renderTarget: '#workerHomeKpis',
+  },
+  {
+    name: 'worker cards',
+    role: 'worker',
+    hash: 'worker-cards',
+    screenId: 'screen-worker-cards',
+    renderTarget: '#workerCardDetail',
   },
 ];
 
@@ -75,6 +110,7 @@ function parseArgs(argv) {
     url: DEFAULT_URL,
     chrome: '',
     keepOpen: false,
+    runtimeQa: false,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -91,6 +127,10 @@ function parseArgs(argv) {
     }
     if (arg === '--keep-open') {
       args.keepOpen = true;
+      continue;
+    }
+    if (arg === '--runtime-qa') {
+      args.runtimeQa = true;
       continue;
     }
     if (arg === '--help' || arg === '-h') {
@@ -119,6 +159,7 @@ function printHelp() {
     '  --url <url>       Local file:// URL or deployed https:// URL.',
     '  --chrome <path>   Explicit Chrome/Edge executable path.',
     '  --keep-open       Leave the browser open for manual inspection.',
+    '  --runtime-qa      Also run window.ORDO_QA.run() after route checks.',
   ].join('\n'));
 }
 
@@ -546,6 +587,29 @@ async function runRouteCheck(cdp, route) {
   };
 }
 
+async function runRuntimeQaCheck(cdp) {
+  const script = `
+    (() => {
+      const qa = window.ORDO_QA;
+      if (!qa || typeof qa.run !== 'function') {
+        return { available: false, ok: false, passed: 0, total: 0, failures: ['window.ORDO_QA.run missing'] };
+      }
+      const results = qa.run();
+      const failures = results
+        .filter(result => !result.pass)
+        .map(result => result.label + ': ' + (result.detail || 'FAIL'));
+      return {
+        available: true,
+        ok: failures.length === 0,
+        passed: results.filter(result => result.pass).length,
+        total: results.length,
+        failures,
+      };
+    })()
+  `;
+  return evaluate(cdp, script);
+}
+
 async function runSmoke(args) {
   const browserPath = findBrowser(args.chrome);
   const port = await getFreePort();
@@ -610,8 +674,23 @@ async function runSmoke(args) {
       checks.push(check);
     }
 
+    let runtimeQa = null;
+    if (args.runtimeQa) {
+      runtimeQa = await waitUntil('ORDO_QA.run', async () => {
+        const value = await runRuntimeQaCheck(cdp);
+        return value.available ? value : false;
+      }, ROUTE_TIMEOUT_MS).catch(error => ({
+        available: false,
+        ok: false,
+        passed: 0,
+        total: 0,
+        failures: [error.message],
+      }));
+    }
+
     const failures = [
       ...checks.filter(check => !check.ok).map(check => `${check.name}: ${check.reason}`),
+      ...(runtimeQa && !runtimeQa.ok ? runtimeQa.failures.map(message => `runtime QA: ${message}`) : []),
       ...runtimeExceptions.map(message => `runtime exception: ${message}`),
       ...logErrors.map(message => `console error: ${message}`),
     ];
@@ -622,6 +701,7 @@ async function runSmoke(args) {
       browser: browserPath,
       checkedAt: new Date().toISOString(),
       routes: checks,
+      runtimeQa,
       runtimeExceptions,
       logErrors,
       failures,
@@ -629,7 +709,7 @@ async function runSmoke(args) {
 
     console.log(JSON.stringify(summary, null, 2));
     if (summary.ok) {
-      console.log(`Smoke check passed: ${checks.length} routes.`);
+      console.log(`Smoke check passed: ${checks.length} routes${runtimeQa ? `, runtime QA ${runtimeQa.passed}/${runtimeQa.total}` : ''}.`);
       return 0;
     }
     console.error(`Smoke check failed: ${failures.length} issue(s).`);
