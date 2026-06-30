@@ -25,7 +25,9 @@ a {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -327,6 +329,12 @@ a.secondary-button {
   background: #fffaf2;
 }
 
+.panel-copy {
+  max-width: 620px;
+  margin: 8px 0 0;
+  color: #4d5a54;
+}
+
 .login-panel {
   max-width: 760px;
 }
@@ -421,6 +429,83 @@ a.secondary-button {
 
 .login-panel .primary-button {
   width: fit-content;
+  padding: 0 18px;
+}
+
+.create-card-panel {
+  max-width: 840px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.form-field span {
+  color: #6d756f;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #c8bba9;
+  border-radius: 8px;
+  background: #fdf8ef;
+  color: #17211f;
+  padding: 10px 12px;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  border-color: #153b34;
+  outline: 2px solid #c7d9c9;
+  outline-offset: 1px;
+}
+
+.span-2,
+.form-error,
+.form-success,
+.form-actions {
+  grid-column: 1 / -1;
+}
+
+.form-error,
+.form-success {
+  margin: 0;
+  font-weight: 800;
+}
+
+.form-error {
+  color: #9b352f;
+}
+
+.form-success {
+  color: #1d6244;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.form-actions .primary-button {
   padding: 0 18px;
 }
 
@@ -569,6 +654,21 @@ a.secondary-button {
 
   .account-grid {
     grid-template-columns: 1fr;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .span-2,
+  .form-error,
+  .form-success,
+  .form-actions {
+    grid-column: auto;
+  }
+
+  .form-actions .primary-button {
+    width: 100%;
   }
 
   .card-meta {

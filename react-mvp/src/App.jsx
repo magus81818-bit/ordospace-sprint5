@@ -10,9 +10,12 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
-import { modelSnapshot, mvpSeed } from "./data/mvp-seed.mjs";
+import { AdminCreateModuleCardPanel } from "./cards/AdminCreateModuleCardPanel.jsx";
+import { useModuleCardStore } from "./cards/ModuleCardStoreContext.jsx";
+import { mvpSeed } from "./data/mvp-seed.mjs";
 import {
   LIFECYCLE_STEPS,
+  ROLES,
   getAvailableTransitions,
   getActivityForCard,
   getCardById,
@@ -21,6 +24,7 @@ import {
   getDisplayNameForUser,
   getRoleLabel,
   sortCardsByDueDate,
+  summarizeModuleCards,
 } from "./domain/module-card.model.mjs";
 import { useSession } from "./session/SessionContext.jsx";
 import {
@@ -120,7 +124,8 @@ export function AppShell() {
 
 export function OverviewScreen() {
   const { isAuthenticated, currentUser } = useSession();
-  const summary = modelSnapshot.cardSummary;
+  const { moduleCards } = useModuleCardStore();
+  const summary = summarizeModuleCards(moduleCards);
   const lifecycleRows = LIFECYCLE_STEPS.map((step) => {
     const count = step.statuses.reduce(
       (total, status) => total + (summary.byStatus[status] ?? 0),
@@ -139,11 +144,11 @@ export function OverviewScreen() {
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 6 UI primitives</p>
-      <h1>Local login now controls role workspaces.</h1>
+      <p className="eyebrow">Round 8 admin create</p>
+      <h1>Local ModuleCard state powers each workspace.</h1>
       <p className="lead">
-        Seed users can sign in locally, keep their session after refresh, and
-        access only their matching workspace route.
+        Seed users can sign in locally, view role-filtered ModuleCards, and
+        admins can create a new assigned card in the current app session.
       </p>
 
       <div className="action-row">
@@ -157,10 +162,10 @@ export function OverviewScreen() {
         ) : null}
       </div>
 
-      <StatusGrid ariaLabel="Round 6 checkpoints">
+      <StatusGrid ariaLabel="Round 8 checkpoints">
         <StatusCard
-          title="Seed cards"
-          value={String(modelSnapshot.cards)}
+          title="ModuleCards"
+          value={String(moduleCards.length)}
           meta={`${summary.averageProgress}% average progress`}
         />
         <StatusCard
@@ -298,20 +303,23 @@ export function RequireRole({ children, role }) {
 
 export function RoleWorkspaceScreen({ role }) {
   const { currentUser } = useSession();
+  const { createAssignedModuleCard, moduleCards } = useModuleCardStore();
   const notes = roleNotes[role] ?? [];
-  const visibleCards = sortCardsByDueDate(getCardsForRole(
-    mvpSeed.moduleCards,
-    role,
-    currentUser?.id,
-  ));
+  const visibleCards = sortCardsByDueDate(
+    getCardsForRole(moduleCards, role, currentUser?.id),
+  );
+  const workers = useMemo(
+    () => mvpSeed.users.filter((user) => user.role === ROLES.WORKER),
+    [],
+  );
 
   return (
     <section className="page-stack">
       <p className="eyebrow">{role} workspace</p>
       <h1>{getRoleLabel(role)} workspace is protected.</h1>
       <p className="lead">
-        You are viewing this route as {currentUser.name}. This read-only list
-        shows the ModuleCards available to the signed-in role.
+        You are viewing this route as {currentUser.name}. This list shows the
+        ModuleCards available to the signed-in role.
       </p>
 
       <ul className="check-list">
@@ -338,7 +346,17 @@ export function RoleWorkspaceScreen({ role }) {
         />
       </StatusGrid>
 
-      <div className="card-preview-list" aria-label={`${role} seed cards`}>
+      {role === ROLES.ADMIN ? (
+        <AdminCreateModuleCardPanel
+          currentUser={currentUser}
+          onCreate={(input) =>
+            createAssignedModuleCard(input, currentUser.id)
+          }
+          workers={workers}
+        />
+      ) : null}
+
+      <div className="card-preview-list" aria-label={`${role} ModuleCards`}>
         {visibleCards.map((card) => (
           <ModulePreviewCard
             assigneeName={getDisplayNameForUser(mvpSeed.users, card.assigneeId)}
@@ -357,7 +375,8 @@ export function RoleWorkspaceScreen({ role }) {
 export function ModuleCardDetailScreen({ role }) {
   const { cardId } = useParams();
   const { currentUser } = useSession();
-  const visibleCards = getCardsForRole(mvpSeed.moduleCards, role, currentUser?.id);
+  const { activities, comments, moduleCards } = useModuleCardStore();
+  const visibleCards = getCardsForRole(moduleCards, role, currentUser?.id);
   const card = getCardById(visibleCards, cardId);
 
   if (!card) {
@@ -378,8 +397,8 @@ export function ModuleCardDetailScreen({ role }) {
       <p className="eyebrow">{role} card detail</p>
       <h1>{card.title}</h1>
       <p className="lead">
-        Read-only detail view for {currentUser.name}. Lifecycle actions are
-        intentionally deferred to later rounds.
+        Detail view for {currentUser.name}. Later rounds will add the remaining
+        lifecycle actions.
       </p>
 
       <div className="action-row">
@@ -389,11 +408,11 @@ export function ModuleCardDetailScreen({ role }) {
       </div>
 
       <ModuleDetailPanel
-        activities={getActivityForCard(mvpSeed.activities, card.id)}
+        activities={getActivityForCard(activities, card.id)}
         assigneeName={getDisplayNameForUser(mvpSeed.users, card.assigneeId)}
         card={card}
         clientName={getDisplayNameForUser(mvpSeed.users, card.clientId)}
-        comments={getCommentsForCard(mvpSeed.comments, card.id)}
+        comments={getCommentsForCard(comments, card.id)}
         role={role}
       />
     </section>
