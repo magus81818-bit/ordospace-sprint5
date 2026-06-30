@@ -1,5 +1,15 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useMemo, useState } from "react";
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 
+import { modelSnapshot, mvpSeed } from "./data/mvp-seed.mjs";
 import {
   LIFECYCLE_STEPS,
   getAvailableTransitions,
@@ -8,14 +18,18 @@ import {
   getRoleLabel,
   getStatusLabel,
 } from "./domain/module-card.model.mjs";
-import { modelSnapshot, mvpSeed } from "./data/mvp-seed.mjs";
+import { useSession } from "./session/SessionContext.jsx";
+import {
+  getSafePostLoginPath,
+  getWorkspacePathForRole,
+} from "./session/session.service.mjs";
 
 const navItems = [
-  { to: "/", label: "Overview" },
-  { to: "/auth", label: "Auth" },
-  { to: "/workspace/admin", label: "Admin" },
-  { to: "/workspace/worker", label: "Worker" },
-  { to: "/workspace/client", label: "Client" },
+  { to: "/", label: "Overview", public: true },
+  { to: "/auth", label: "Login", public: true },
+  { to: "/workspace/admin", label: "Admin", role: "admin" },
+  { to: "/workspace/worker", label: "Worker", role: "worker" },
+  { to: "/workspace/client", label: "Client", role: "client" },
 ];
 
 const roleNotes = {
@@ -34,6 +48,17 @@ const roleNotes = {
 };
 
 export function AppShell() {
+  const { session, currentUser, isAuthenticated, signOut } = useSession();
+  const navigate = useNavigate();
+  const visibleNavItems = navItems.filter(
+    (item) => item.public || item.role === session?.role,
+  );
+
+  function handleSignOut() {
+    signOut();
+    navigate("/auth", { replace: true });
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="React MVP navigation">
@@ -48,7 +73,7 @@ export function AppShell() {
         </Link>
 
         <nav className="nav-list">
-          {navItems.map((item) => (
+          {visibleNavItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -61,6 +86,28 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+
+        <div className="session-card">
+          {isAuthenticated ? (
+            <>
+              <span className="session-label">Signed in</span>
+              <strong>{currentUser.name}</strong>
+              <small>{getRoleLabel(currentUser.role)}</small>
+              <button className="text-button" type="button" onClick={handleSignOut}>
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="session-label">Session</span>
+              <strong>Not signed in</strong>
+              <small>Choose a seed account to continue.</small>
+              <Link className="text-button as-link" to="/auth">
+                Go to login
+              </Link>
+            </>
+          )}
+        </div>
       </aside>
 
       <main className="main-panel">
@@ -71,6 +118,7 @@ export function AppShell() {
 }
 
 export function OverviewScreen() {
+  const { isAuthenticated, currentUser } = useSession();
   const summary = modelSnapshot.cardSummary;
   const lifecycleRows = LIFECYCLE_STEPS.map((step) => ({
     ...step,
@@ -79,31 +127,45 @@ export function OverviewScreen() {
       0,
     ),
   }));
+  const workspacePath = currentUser
+    ? getWorkspacePathForRole(currentUser.role)
+    : "/auth";
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 4 data model</p>
-      <h1>Shared ModuleCard data is connected.</h1>
+      <p className="eyebrow">Round 5 session routing</p>
+      <h1>Local login now controls role workspaces.</h1>
       <p className="lead">
-        The React MVP now has a single local data source for users, roles,
-        ModuleCards, comments, and activity events.
+        Seed users can sign in locally, keep their session after refresh, and
+        access only their matching workspace route.
       </p>
 
-      <div className="status-grid" aria-label="Round 4 seed data checkpoints">
+      <div className="action-row">
+        <Link className="primary-link" to={workspacePath}>
+          {isAuthenticated ? "Open my workspace" : "Choose an account"}
+        </Link>
+        {isAuthenticated ? (
+          <span className="inline-note">
+            Signed in as {currentUser.name} · {getRoleLabel(currentUser.role)}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="status-grid" aria-label="Round 5 checkpoints">
         <StatusCard
           title="Seed cards"
           value={String(modelSnapshot.cards)}
           meta={`${summary.averageProgress}% average progress`}
         />
         <StatusCard
-          title="Users"
-          value={String(modelSnapshot.users)}
-          meta="Admin, workers, client"
+          title="Session"
+          value={isAuthenticated ? "Active" : "Required"}
+          meta="Stored in localStorage"
         />
         <StatusCard
-          title="Activity events"
-          value={String(modelSnapshot.activities)}
-          meta={`${modelSnapshot.comments} comments linked`}
+          title="Protected roles"
+          value="3"
+          meta="Admin, worker, client"
         />
       </div>
 
@@ -125,47 +187,139 @@ export function OverviewScreen() {
 }
 
 export function AuthScreen() {
+  const { session, currentUser, isAuthenticated, signIn, signOut } = useSession();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [selectedUserId, setSelectedUserId] = useState(
+    session?.userId ?? mvpSeed.users[0].id,
+  );
+  const selectedUser = useMemo(
+    () => mvpSeed.users.find((user) => user.id === selectedUserId),
+    [selectedUserId],
+  );
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const nextSession = signIn(selectedUserId);
+    const nextPath = getSafePostLoginPath(
+      searchParams.get("next"),
+      nextSession.role,
+    );
+    navigate(nextPath, { replace: true });
+  }
+
+  function handleSignOut() {
+    signOut();
+    setSelectedUserId(mvpSeed.users[0].id);
+  }
+
   return (
     <section className="page-stack">
-      <p className="eyebrow">Auth placeholder</p>
-      <h1>Seed users are ready for local login.</h1>
+      <p className="eyebrow">Local session</p>
+      <h1>Choose a seed account to enter the MVP.</h1>
       <p className="lead">
-        Round 4 defines the users that later rounds will use for local session
-        persistence and role routing.
+        This is a local MVP login. It stores the selected seed account in
+        localStorage so refresh keeps the same role.
       </p>
 
-      <div className="data-panel">
+      {isAuthenticated ? (
+        <div className="notice-panel">
+          <strong>{currentUser.name} is signed in.</strong>
+          <span>
+            {getRoleLabel(currentUser.role)} session · {currentUser.email}
+          </span>
+          <div className="action-row compact-actions">
+            <Link
+              className="primary-link"
+              to={getWorkspacePathForRole(currentUser.role)}
+            >
+              Open workspace
+            </Link>
+            <button className="secondary-button" type="button" onClick={handleSignOut}>
+              Log out
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <form className="data-panel login-panel" onSubmit={handleSubmit}>
         <h2>Seed accounts</h2>
-        <div className="user-list">
+        <div className="account-grid" role="radiogroup" aria-label="Seed accounts">
           {mvpSeed.users.map((user) => (
-            <article className="user-row" key={user.id}>
-              <strong>{user.name}</strong>
-              <span>{getRoleLabel(user.role)}</span>
-              <small>{user.email}</small>
-            </article>
+            <label
+              className={
+                selectedUserId === user.id
+                  ? "account-option is-selected"
+                  : "account-option"
+              }
+              key={user.id}
+            >
+              <input
+                checked={selectedUserId === user.id}
+                name="seed-user"
+                onChange={() => setSelectedUserId(user.id)}
+                type="radio"
+                value={user.id}
+              />
+              <span>
+                <strong>{user.name}</strong>
+                <small>{getRoleLabel(user.role)}</small>
+                <small>{user.email}</small>
+              </span>
+            </label>
           ))}
         </div>
-      </div>
+
+        <button className="primary-button" type="submit">
+          Sign in as {selectedUser?.name ?? "selected user"}
+        </button>
+      </form>
     </section>
   );
 }
 
+export function WorkspaceRedirectScreen() {
+  const { session, isAuthenticated } = useSession();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate replace to={`/auth?next=${encodeURIComponent(location.pathname)}`} />;
+  }
+
+  return <Navigate replace to={getWorkspacePathForRole(session.role)} />;
+}
+
+export function RequireRole({ role, children }) {
+  const { session, isAuthenticated } = useSession();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate replace to={`/auth?next=${encodeURIComponent(location.pathname)}`} />;
+  }
+
+  if (session.role !== role) {
+    return <Navigate replace to={getWorkspacePathForRole(session.role)} />;
+  }
+
+  return children;
+}
+
 export function RoleWorkspaceScreen({ role }) {
+  const { currentUser } = useSession();
   const notes = roleNotes[role] ?? [];
-  const seedUser = getPrimaryUserForRole(role);
   const visibleCards = getCardsForRole(
     mvpSeed.moduleCards,
     role,
-    seedUser?.id,
+    currentUser?.id,
   );
 
   return (
     <section className="page-stack">
       <p className="eyebrow">{role} workspace</p>
-      <h1>{getRoleLabel(role)} seed view is connected.</h1>
+      <h1>{getRoleLabel(role)} workspace is protected.</h1>
       <p className="lead">
-        This page previews which ModuleCards the role will see once the list and
-        detail screens are built.
+        You are viewing this route as {currentUser.name}. The visible ModuleCards
+        are filtered by the signed-in role.
       </p>
 
       <ul className="check-list">
@@ -176,9 +330,9 @@ export function RoleWorkspaceScreen({ role }) {
 
       <div className="status-grid compact-grid" aria-label={`${role} seed summary`}>
         <StatusCard
-          title="Seed user"
-          value={seedUser?.name ?? "Unassigned"}
-          meta={seedUser?.email ?? "No seed account"}
+          title="Signed in user"
+          value={currentUser.name}
+          meta={currentUser.email}
         />
         <StatusCard
           title="Visible cards"
@@ -249,10 +403,6 @@ function StatusCard({ title, value, meta }) {
       {meta ? <small>{meta}</small> : null}
     </article>
   );
-}
-
-function getPrimaryUserForRole(role) {
-  return mvpSeed.users.find((user) => user.role === role);
 }
 
 function countAvailableActions(cards, role) {

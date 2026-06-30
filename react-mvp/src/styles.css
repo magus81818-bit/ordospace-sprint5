@@ -24,6 +24,15 @@ a {
   text-decoration: none;
 }
 
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
 .app-shell {
   display: grid;
   min-height: 100vh;
@@ -90,6 +99,33 @@ a {
   border-color: #153b34;
   background: #e7f0e9;
   color: #153b34;
+}
+
+.session-card {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding: 16px;
+  border: 1px solid #d7cdbc;
+  border-radius: 8px;
+  background: #f5f2ed;
+}
+
+.session-card strong,
+.session-card small {
+  display: block;
+}
+
+.session-card small {
+  color: #5d6963;
+  line-height: 1.4;
+}
+
+.session-label {
+  color: #9b5b2f;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .main-panel {
@@ -195,12 +231,86 @@ h2 {
 
 .primary-link {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-top: 26px;
   padding: 12px 16px;
+  border: 0;
   border-radius: 8px;
   background: #153b34;
   color: #fffaf2;
   font-weight: 800;
+}
+
+.primary-button,
+.secondary-button,
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.primary-button {
+  border: 0;
+  background: #153b34;
+  color: #fffaf2;
+}
+
+.secondary-button {
+  border: 1px solid #c8bba9;
+  background: #fffaf2;
+  color: #153b34;
+}
+
+.text-button {
+  width: fit-content;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #153b34;
+}
+
+.as-link {
+  margin-top: 2px;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.action-row .primary-link {
+  margin-top: 0;
+}
+
+.compact-actions {
+  margin-top: 14px;
+}
+
+.inline-note {
+  color: #5d6963;
+  font-size: 14px;
+}
+
+.notice-panel {
+  display: grid;
+  gap: 6px;
+  margin-top: 30px;
+  padding: 18px;
+  border: 1px solid #c7d9c9;
+  border-radius: 8px;
+  background: #e7f0e9;
+}
+
+.notice-panel span {
+  color: #44504b;
 }
 
 .data-panel {
@@ -211,6 +321,10 @@ h2 {
   border: 1px solid #d7cdbc;
   border-radius: 8px;
   background: #fffaf2;
+}
+
+.login-panel {
+  max-width: 760px;
 }
 
 .metric-list,
@@ -259,6 +373,51 @@ h2 {
 
 .user-row strong {
   min-width: 130px;
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.account-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid #d7cdbc;
+  border-radius: 8px;
+  background: #fdf8ef;
+}
+
+.account-option input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: #153b34;
+}
+
+.account-option strong,
+.account-option small {
+  display: block;
+}
+
+.account-option small {
+  margin-top: 4px;
+  color: #5d6963;
+  line-height: 1.35;
+}
+
+.account-option.is-selected {
+  border-color: #153b34;
+  background: #e7f0e9;
+}
+
+.login-panel .primary-button {
+  width: fit-content;
+  padding: 0 18px;
 }
 
 .module-preview {
@@ -338,9 +497,23 @@ h2 {
     grid-template-columns: 1fr;
   }
 
+  .action-row,
+  .compact-actions {
+    align-items: stretch;
+  }
+
+  .action-row .primary-link,
+  .secondary-button {
+    width: 100%;
+  }
+
   .metric-row,
   .user-row {
     display: grid;
+  }
+
+  .account-grid {
+    grid-template-columns: 1fr;
   }
 
   .card-meta {

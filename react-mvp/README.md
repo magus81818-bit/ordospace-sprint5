@@ -10,10 +10,16 @@ This folder contains the React MVP work area. It is intentionally separate from 
 
 ## Current Round
 
-Round 4 adds the shared local data model and seed data. Product actions, localStorage persistence, and the full ModuleCard lifecycle UI start in later rounds.
+Round 5 adds local login, localStorage-backed session persistence, logout, and role-protected workspace routes. Product actions and the full ModuleCard lifecycle UI start in later rounds.
 
 ## Data Model
 
 - `src/domain/module-card.model.mjs` owns roles, statuses, lifecycle steps, transitions, and query helpers.
 - `src/data/mvp-seed.mjs` owns seed users, ModuleCards, comments, and activity events.
 - `scripts/validate-seed.mjs` verifies that seed records reference valid users, cards, statuses, priorities, and activity types.
+
+## Session Model
+
+- `src/session/session.service.mjs` owns the localStorage session contract and route helpers.
+- `src/session/SessionContext.jsx` exposes sign in, sign out, current user, and authentication state to React screens.
+- `scripts/validate-session.mjs` verifies the seed-user session contract without a browser.
