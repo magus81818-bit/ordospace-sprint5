@@ -11,7 +11,8 @@
     "mvp:preview": "vite preview",
     "mvp:validate-data": "node react-mvp/scripts/validate-seed.mjs",
     "mvp:validate-session": "node react-mvp/scripts/validate-session.mjs",
-    "mvp:check": "npm run mvp:validate-data && npm run mvp:validate-session && npm run mvp:build",
+    "mvp:validate-cards": "node react-mvp/scripts/validate-card-routes.mjs",
+    "mvp:check": "npm run mvp:validate-data && npm run mvp:validate-session && npm run mvp:validate-cards && npm run mvp:build",
     "check:js": "node --check app/router/hash-router.js && node --check app/qa/runtime-qa.js && node --check app/qa/smoke-check.js",
     "smoke": "node app/qa/smoke-check.js --runtime-qa"
   },

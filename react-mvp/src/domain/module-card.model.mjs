@@ -199,12 +199,30 @@ export function getCardsForRole(cards, role, userId) {
   return [];
 }
 
+export function getCardById(cards, cardId) {
+  return cards.find((card) => card.id === cardId) ?? null;
+}
+
+export function getUserById(users, userId) {
+  return users.find((user) => user.id === userId) ?? null;
+}
+
+export function getDisplayNameForUser(users, userId) {
+  return getUserById(users, userId)?.name ?? "Unassigned";
+}
+
 export function getCommentsForCard(comments, cardId) {
   return comments.filter((comment) => comment.cardId === cardId);
 }
 
 export function getActivityForCard(activities, cardId) {
   return activities.filter((activity) => activity.cardId === cardId);
+}
+
+export function sortCardsByDueDate(cards) {
+  return [...cards].sort((firstCard, secondCard) =>
+    firstCard.dueDate.localeCompare(secondCard.dueDate),
+  );
 }
 
 export function summarizeModuleCards(cards) {

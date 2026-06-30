@@ -10,7 +10,7 @@ This folder contains the React MVP work area. It is intentionally separate from 
 
 ## Current Round
 
-Round 6 extracts reusable UI primitives from the growing App screen. Product actions and the full ModuleCard lifecycle UI start in later rounds.
+Round 7 adds read-only ModuleCard list and detail views. Product actions and the full ModuleCard lifecycle UI start in later rounds.
 
 ## Data Model
 

@@ -3,6 +3,7 @@ import { createHashRouter } from "react-router-dom";
 import {
   AppShell,
   AuthScreen,
+  ModuleCardDetailScreen,
   NotFoundScreen,
   OverviewScreen,
   RequireRole,
@@ -27,6 +28,14 @@ export const router = createHashRouter([
         ),
       },
       {
+        path: "workspace/admin/cards/:cardId",
+        element: (
+          <RequireRole role="admin">
+            <ModuleCardDetailScreen role="admin" />
+          </RequireRole>
+        ),
+      },
+      {
         path: "workspace/worker",
         element: (
           <RequireRole role="worker">
@@ -35,10 +44,26 @@ export const router = createHashRouter([
         ),
       },
       {
+        path: "workspace/worker/cards/:cardId",
+        element: (
+          <RequireRole role="worker">
+            <ModuleCardDetailScreen role="worker" />
+          </RequireRole>
+        ),
+      },
+      {
         path: "workspace/client",
         element: (
           <RequireRole role="client">
             <RoleWorkspaceScreen role="client" />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "workspace/client/cards/:cardId",
+        element: (
+          <RequireRole role="client">
+            <ModuleCardDetailScreen role="client" />
           </RequireRole>
         ),
       },

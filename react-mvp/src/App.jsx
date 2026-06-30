@@ -6,6 +6,7 @@ import {
   Outlet,
   useLocation,
   useNavigate,
+  useParams,
   useSearchParams,
 } from "react-router-dom";
 
@@ -13,8 +14,13 @@ import { modelSnapshot, mvpSeed } from "./data/mvp-seed.mjs";
 import {
   LIFECYCLE_STEPS,
   getAvailableTransitions,
+  getActivityForCard,
+  getCardById,
   getCardsForRole,
+  getCommentsForCard,
+  getDisplayNameForUser,
   getRoleLabel,
+  sortCardsByDueDate,
 } from "./domain/module-card.model.mjs";
 import { useSession } from "./session/SessionContext.jsx";
 import {
@@ -27,6 +33,7 @@ import {
   AppLink,
   DataPanel,
   MetricList,
+  ModuleDetailPanel,
   ModulePreviewCard,
   NoticePanel,
   SessionCard,
@@ -292,19 +299,19 @@ export function RequireRole({ children, role }) {
 export function RoleWorkspaceScreen({ role }) {
   const { currentUser } = useSession();
   const notes = roleNotes[role] ?? [];
-  const visibleCards = getCardsForRole(
+  const visibleCards = sortCardsByDueDate(getCardsForRole(
     mvpSeed.moduleCards,
     role,
     currentUser?.id,
-  );
+  ));
 
   return (
     <section className="page-stack">
       <p className="eyebrow">{role} workspace</p>
       <h1>{getRoleLabel(role)} workspace is protected.</h1>
       <p className="lead">
-        You are viewing this route as {currentUser.name}. The visible ModuleCards
-        are filtered by the signed-in role.
+        You are viewing this route as {currentUser.name}. This read-only list
+        shows the ModuleCards available to the signed-in role.
       </p>
 
       <ul className="check-list">
@@ -332,12 +339,63 @@ export function RoleWorkspaceScreen({ role }) {
       </StatusGrid>
 
       <div className="card-preview-list" aria-label={`${role} seed cards`}>
-        {visibleCards
-          .slice(0, 4)
-          .map((card) => (
-            <ModulePreviewCard card={card} key={card.id} role={role} />
-          ))}
+        {visibleCards.map((card) => (
+          <ModulePreviewCard
+            assigneeName={getDisplayNameForUser(mvpSeed.users, card.assigneeId)}
+            card={card}
+            clientName={getDisplayNameForUser(mvpSeed.users, card.clientId)}
+            detailTo={`/workspace/${role}/cards/${card.id}`}
+            key={card.id}
+            role={role}
+          />
+        ))}
       </div>
+    </section>
+  );
+}
+
+export function ModuleCardDetailScreen({ role }) {
+  const { cardId } = useParams();
+  const { currentUser } = useSession();
+  const visibleCards = getCardsForRole(mvpSeed.moduleCards, role, currentUser?.id);
+  const card = getCardById(visibleCards, cardId);
+
+  if (!card) {
+    return (
+      <section className="page-stack">
+        <p className="eyebrow">Card unavailable</p>
+        <h1>This ModuleCard is not available for your role.</h1>
+        <p className="lead">
+          Return to your workspace to choose a card from the role-filtered list.
+        </p>
+        <AppLink to={getWorkspacePathForRole(role)}>Back to workspace</AppLink>
+      </section>
+    );
+  }
+
+  return (
+    <section className="page-stack">
+      <p className="eyebrow">{role} card detail</p>
+      <h1>{card.title}</h1>
+      <p className="lead">
+        Read-only detail view for {currentUser.name}. Lifecycle actions are
+        intentionally deferred to later rounds.
+      </p>
+
+      <div className="action-row">
+        <AppLink to={getWorkspacePathForRole(role)} variant="secondary">
+          Back to list
+        </AppLink>
+      </div>
+
+      <ModuleDetailPanel
+        activities={getActivityForCard(mvpSeed.activities, card.id)}
+        assigneeName={getDisplayNameForUser(mvpSeed.users, card.assigneeId)}
+        card={card}
+        clientName={getDisplayNameForUser(mvpSeed.users, card.clientId)}
+        comments={getCommentsForCard(mvpSeed.comments, card.id)}
+        role={role}
+      />
     </section>
   );
 }
