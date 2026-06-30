@@ -1,5 +1,15 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 
+import {
+  LIFECYCLE_STEPS,
+  getAvailableTransitions,
+  getCardsForRole,
+  getLifecycleStepForStatus,
+  getRoleLabel,
+  getStatusLabel,
+} from "./domain/module-card.model.mjs";
+import { modelSnapshot, mvpSeed } from "./data/mvp-seed.mjs";
+
 const navItems = [
   { to: "/", label: "Overview" },
   { to: "/auth", label: "Auth" },
@@ -61,19 +71,54 @@ export function AppShell() {
 }
 
 export function OverviewScreen() {
+  const summary = modelSnapshot.cardSummary;
+  const lifecycleRows = LIFECYCLE_STEPS.map((step) => ({
+    ...step,
+    count: step.statuses.reduce(
+      (total, status) => total + (summary.byStatus[status] ?? 0),
+      0,
+    ),
+  }));
+
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 3 foundation</p>
-      <h1>React MVP shell is ready for the ModuleCard lifecycle.</h1>
+      <p className="eyebrow">Round 4 data model</p>
+      <h1>Shared ModuleCard data is connected.</h1>
       <p className="lead">
-        This foundation keeps the deployed static site untouched while the React
-        MVP grows in a separate workspace.
+        The React MVP now has a single local data source for users, roles,
+        ModuleCards, comments, and activity events.
       </p>
 
-      <div className="status-grid" aria-label="Round 3 checkpoints">
-        <StatusCard title="Framework" value="Vite + React" />
-        <StatusCard title="Navigation" value="React Router" />
-        <StatusCard title="Scope" value="One ModuleCard lifecycle" />
+      <div className="status-grid" aria-label="Round 4 seed data checkpoints">
+        <StatusCard
+          title="Seed cards"
+          value={String(modelSnapshot.cards)}
+          meta={`${summary.averageProgress}% average progress`}
+        />
+        <StatusCard
+          title="Users"
+          value={String(modelSnapshot.users)}
+          meta="Admin, workers, client"
+        />
+        <StatusCard
+          title="Activity events"
+          value={String(modelSnapshot.activities)}
+          meta={`${modelSnapshot.comments} comments linked`}
+        />
+      </div>
+
+      <div className="data-panel">
+        <h2>Lifecycle coverage</h2>
+        <div className="metric-list">
+          {lifecycleRows.map((step) => (
+            <div className="metric-row" key={step.id}>
+              <span>{step.label}</span>
+              <strong>
+                {step.count} {step.count === 1 ? "card" : "cards"}
+              </strong>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -83,25 +128,44 @@ export function AuthScreen() {
   return (
     <section className="page-stack">
       <p className="eyebrow">Auth placeholder</p>
-      <h1>Local login starts in a later round.</h1>
+      <h1>Seed users are ready for local login.</h1>
       <p className="lead">
-        Round 3 only proves the route surface. Session persistence and role
-        selection will be added after the shared data model is defined.
+        Round 4 defines the users that later rounds will use for local session
+        persistence and role routing.
       </p>
+
+      <div className="data-panel">
+        <h2>Seed accounts</h2>
+        <div className="user-list">
+          {mvpSeed.users.map((user) => (
+            <article className="user-row" key={user.id}>
+              <strong>{user.name}</strong>
+              <span>{getRoleLabel(user.role)}</span>
+              <small>{user.email}</small>
+            </article>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
 
 export function RoleWorkspaceScreen({ role }) {
   const notes = roleNotes[role] ?? [];
+  const seedUser = getPrimaryUserForRole(role);
+  const visibleCards = getCardsForRole(
+    mvpSeed.moduleCards,
+    role,
+    seedUser?.id,
+  );
 
   return (
     <section className="page-stack">
       <p className="eyebrow">{role} workspace</p>
-      <h1>{capitalize(role)} route is connected.</h1>
+      <h1>{getRoleLabel(role)} seed view is connected.</h1>
       <p className="lead">
-        This page is a routing checkpoint before the actual ModuleCard actions
-        are implemented.
+        This page previews which ModuleCards the role will see once the list and
+        detail screens are built.
       </p>
 
       <ul className="check-list">
@@ -109,6 +173,55 @@ export function RoleWorkspaceScreen({ role }) {
           <li key={note}>{note}</li>
         ))}
       </ul>
+
+      <div className="status-grid compact-grid" aria-label={`${role} seed summary`}>
+        <StatusCard
+          title="Seed user"
+          value={seedUser?.name ?? "Unassigned"}
+          meta={seedUser?.email ?? "No seed account"}
+        />
+        <StatusCard
+          title="Visible cards"
+          value={String(visibleCards.length)}
+          meta="Role-filtered seed view"
+        />
+        <StatusCard
+          title="Open actions"
+          value={String(countAvailableActions(visibleCards, role))}
+          meta="Based on status transitions"
+        />
+      </div>
+
+      <div className="card-preview-list" aria-label={`${role} seed cards`}>
+        {visibleCards.slice(0, 4).map((card) => {
+          const lifecycleStep = getLifecycleStepForStatus(card.status);
+          const transitions = getAvailableTransitions(card, role);
+
+          return (
+            <article className="module-preview" key={card.id}>
+              <div>
+                <span className="card-kicker">{card.phase}</span>
+                <h2>{card.title}</h2>
+                <p>{card.summary}</p>
+              </div>
+              <dl className="card-meta">
+                <div>
+                  <dt>Status</dt>
+                  <dd>{getStatusLabel(card.status)}</dd>
+                </div>
+                <div>
+                  <dt>Lifecycle</dt>
+                  <dd>{lifecycleStep?.label ?? "Unmapped"}</dd>
+                </div>
+                <div>
+                  <dt>Actions</dt>
+                  <dd>{transitions.length}</dd>
+                </div>
+              </dl>
+            </article>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -128,15 +241,23 @@ export function NotFoundScreen() {
   );
 }
 
-function StatusCard({ title, value }) {
+function StatusCard({ title, value, meta }) {
   return (
     <article className="status-card">
       <span>{title}</span>
       <strong>{value}</strong>
+      {meta ? <small>{meta}</small> : null}
     </article>
   );
 }
 
-function capitalize(value) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
+function getPrimaryUserForRole(role) {
+  return mvpSeed.users.find((user) => user.role === role);
+}
+
+function countAvailableActions(cards, role) {
+  return cards.reduce(
+    (total, card) => total + getAvailableTransitions(card, role).length,
+    0,
+  );
 }

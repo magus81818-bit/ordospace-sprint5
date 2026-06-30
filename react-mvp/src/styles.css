@@ -114,8 +114,14 @@ a {
 h1 {
   max-width: 760px;
   margin: 0;
-  font-size: clamp(36px, 5vw, 64px);
+  font-size: 56px;
   line-height: 1;
+}
+
+h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
 }
 
 .lead {
@@ -158,6 +164,18 @@ h1 {
   font-size: 22px;
 }
 
+.status-card small {
+  display: block;
+  margin-top: 8px;
+  color: #6d756f;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.compact-grid {
+  margin-top: 30px;
+}
+
 .check-list {
   display: grid;
   gap: 12px;
@@ -185,6 +203,114 @@ h1 {
   font-weight: 800;
 }
 
+.data-panel {
+  display: grid;
+  gap: 18px;
+  margin-top: 36px;
+  padding: 20px;
+  border: 1px solid #d7cdbc;
+  border-radius: 8px;
+  background: #fffaf2;
+}
+
+.metric-list,
+.user-list,
+.card-preview-list {
+  display: grid;
+  gap: 12px;
+}
+
+.metric-row,
+.user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid #e1d8ca;
+}
+
+.metric-row:first-child,
+.user-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.metric-row span,
+.user-row span,
+.user-row small {
+  color: #5d6963;
+}
+
+.metric-row strong {
+  color: #153b34;
+  white-space: nowrap;
+}
+
+.user-row {
+  align-items: flex-start;
+}
+
+.user-row strong,
+.user-row span,
+.user-row small {
+  display: block;
+}
+
+.user-row strong {
+  min-width: 130px;
+}
+
+.module-preview {
+  display: grid;
+  gap: 18px;
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid #d7cdbc;
+  border-radius: 8px;
+  background: #fffaf2;
+}
+
+.module-preview h2 {
+  margin-top: 6px;
+}
+
+.module-preview p {
+  margin: 8px 0 0;
+  color: #4d5a54;
+}
+
+.card-kicker {
+  color: #9b5b2f;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.card-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.card-meta div {
+  min-width: 0;
+}
+
+.card-meta dt {
+  color: #6d756f;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.card-meta dd {
+  margin: 4px 0 0;
+  color: #153b34;
+  font-weight: 800;
+}
+
 @media (max-width: 760px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -204,7 +330,20 @@ h1 {
     padding: 30px 18px;
   }
 
+  h1 {
+    font-size: 36px;
+  }
+
   .status-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-row,
+  .user-row {
+    display: grid;
+  }
+
+  .card-meta {
     grid-template-columns: 1fr;
   }
 }

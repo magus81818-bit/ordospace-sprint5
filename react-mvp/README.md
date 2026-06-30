@@ -10,4 +10,10 @@ This folder contains the React MVP work area. It is intentionally separate from 
 
 ## Current Round
 
-Round 3 adds only the React/Vite/Router foundation. Product data, localStorage persistence, and the full ModuleCard lifecycle start in later rounds.
+Round 4 adds the shared local data model and seed data. Product actions, localStorage persistence, and the full ModuleCard lifecycle UI start in later rounds.
+
+## Data Model
+
+- `src/domain/module-card.model.mjs` owns roles, statuses, lifecycle steps, transitions, and query helpers.
+- `src/data/mvp-seed.mjs` owns seed users, ModuleCards, comments, and activity events.
+- `scripts/validate-seed.mjs` verifies that seed records reference valid users, cards, statuses, priorities, and activity types.
