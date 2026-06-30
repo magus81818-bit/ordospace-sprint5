@@ -10,7 +10,7 @@ This folder contains the React MVP work area. It is intentionally separate from 
 
 ## Current Round
 
-Round 5 adds local login, localStorage-backed session persistence, logout, and role-protected workspace routes. Product actions and the full ModuleCard lifecycle UI start in later rounds.
+Round 6 extracts reusable UI primitives from the growing App screen. Product actions and the full ModuleCard lifecycle UI start in later rounds.
 
 ## Data Model
 
@@ -23,3 +23,12 @@ Round 5 adds local login, localStorage-backed session persistence, logout, and r
 - `src/session/session.service.mjs` owns the localStorage session contract and route helpers.
 - `src/session/SessionContext.jsx` exposes sign in, sign out, current user, and authentication state to React screens.
 - `scripts/validate-session.mjs` verifies the seed-user session contract without a browser.
+
+## UI Primitives
+
+- `src/ui/Button.jsx` owns app-level button and link variants.
+- `src/ui/StatusCard.jsx` owns status cards and status-card grids.
+- `src/ui/Panel.jsx` owns reusable data panels, notice panels, and metric lists.
+- `src/ui/AccountOption.jsx` owns selectable seed account cards.
+- `src/ui/ModulePreviewCard.jsx` owns ModuleCard preview display.
+- `src/ui/SessionCard.jsx` owns the sidebar session summary.

@@ -14,15 +14,25 @@ import {
   LIFECYCLE_STEPS,
   getAvailableTransitions,
   getCardsForRole,
-  getLifecycleStepForStatus,
   getRoleLabel,
-  getStatusLabel,
 } from "./domain/module-card.model.mjs";
 import { useSession } from "./session/SessionContext.jsx";
 import {
   getSafePostLoginPath,
   getWorkspacePathForRole,
 } from "./session/session.service.mjs";
+import {
+  AccountOption,
+  AppButton,
+  AppLink,
+  DataPanel,
+  MetricList,
+  ModulePreviewCard,
+  NoticePanel,
+  SessionCard,
+  StatusCard,
+  StatusGrid,
+} from "./ui/index.js";
 
 const navItems = [
   { to: "/", label: "Overview", public: true },
@@ -87,27 +97,11 @@ export function AppShell() {
           ))}
         </nav>
 
-        <div className="session-card">
-          {isAuthenticated ? (
-            <>
-              <span className="session-label">Signed in</span>
-              <strong>{currentUser.name}</strong>
-              <small>{getRoleLabel(currentUser.role)}</small>
-              <button className="text-button" type="button" onClick={handleSignOut}>
-                Log out
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="session-label">Session</span>
-              <strong>Not signed in</strong>
-              <small>Choose a seed account to continue.</small>
-              <Link className="text-button as-link" to="/auth">
-                Go to login
-              </Link>
-            </>
-          )}
-        </div>
+        <SessionCard
+          currentUser={currentUser}
+          isAuthenticated={isAuthenticated}
+          onSignOut={handleSignOut}
+        />
       </aside>
 
       <main className="main-panel">
@@ -120,20 +114,25 @@ export function AppShell() {
 export function OverviewScreen() {
   const { isAuthenticated, currentUser } = useSession();
   const summary = modelSnapshot.cardSummary;
-  const lifecycleRows = LIFECYCLE_STEPS.map((step) => ({
-    ...step,
-    count: step.statuses.reduce(
+  const lifecycleRows = LIFECYCLE_STEPS.map((step) => {
+    const count = step.statuses.reduce(
       (total, status) => total + (summary.byStatus[status] ?? 0),
       0,
-    ),
-  }));
+    );
+
+    return {
+      id: step.id,
+      label: step.label,
+      value: formatCardCount(count),
+    };
+  });
   const workspacePath = currentUser
     ? getWorkspacePathForRole(currentUser.role)
     : "/auth";
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 5 session routing</p>
+      <p className="eyebrow">Round 6 UI primitives</p>
       <h1>Local login now controls role workspaces.</h1>
       <p className="lead">
         Seed users can sign in locally, keep their session after refresh, and
@@ -141,17 +140,17 @@ export function OverviewScreen() {
       </p>
 
       <div className="action-row">
-        <Link className="primary-link" to={workspacePath}>
+        <AppLink to={workspacePath}>
           {isAuthenticated ? "Open my workspace" : "Choose an account"}
-        </Link>
+        </AppLink>
         {isAuthenticated ? (
           <span className="inline-note">
-            Signed in as {currentUser.name} · {getRoleLabel(currentUser.role)}
+            Signed in as {currentUser.name} - {getRoleLabel(currentUser.role)}
           </span>
         ) : null}
       </div>
 
-      <div className="status-grid" aria-label="Round 5 checkpoints">
+      <StatusGrid ariaLabel="Round 6 checkpoints">
         <StatusCard
           title="Seed cards"
           value={String(modelSnapshot.cards)}
@@ -167,21 +166,12 @@ export function OverviewScreen() {
           value="3"
           meta="Admin, worker, client"
         />
-      </div>
+      </StatusGrid>
 
-      <div className="data-panel">
+      <DataPanel>
         <h2>Lifecycle coverage</h2>
-        <div className="metric-list">
-          {lifecycleRows.map((step) => (
-            <div className="metric-row" key={step.id}>
-              <span>{step.label}</span>
-              <strong>
-                {step.count} {step.count === 1 ? "card" : "cards"}
-              </strong>
-            </div>
-          ))}
-        </div>
-      </div>
+        <MetricList rows={lifecycleRows} />
+      </DataPanel>
     </section>
   );
 }
@@ -223,56 +213,41 @@ export function AuthScreen() {
       </p>
 
       {isAuthenticated ? (
-        <div className="notice-panel">
+        <NoticePanel
+          actions={
+            <>
+              <AppLink to={getWorkspacePathForRole(currentUser.role)}>
+                Open workspace
+              </AppLink>
+              <AppButton variant="secondary" onClick={handleSignOut}>
+                Log out
+              </AppButton>
+            </>
+          }
+        >
           <strong>{currentUser.name} is signed in.</strong>
           <span>
-            {getRoleLabel(currentUser.role)} session · {currentUser.email}
+            {getRoleLabel(currentUser.role)} session - {currentUser.email}
           </span>
-          <div className="action-row compact-actions">
-            <Link
-              className="primary-link"
-              to={getWorkspacePathForRole(currentUser.role)}
-            >
-              Open workspace
-            </Link>
-            <button className="secondary-button" type="button" onClick={handleSignOut}>
-              Log out
-            </button>
-          </div>
-        </div>
+        </NoticePanel>
       ) : null}
 
       <form className="data-panel login-panel" onSubmit={handleSubmit}>
         <h2>Seed accounts</h2>
         <div className="account-grid" role="radiogroup" aria-label="Seed accounts">
           {mvpSeed.users.map((user) => (
-            <label
-              className={
-                selectedUserId === user.id
-                  ? "account-option is-selected"
-                  : "account-option"
-              }
+            <AccountOption
+              checked={selectedUserId === user.id}
               key={user.id}
-            >
-              <input
-                checked={selectedUserId === user.id}
-                name="seed-user"
-                onChange={() => setSelectedUserId(user.id)}
-                type="radio"
-                value={user.id}
-              />
-              <span>
-                <strong>{user.name}</strong>
-                <small>{getRoleLabel(user.role)}</small>
-                <small>{user.email}</small>
-              </span>
-            </label>
+              onChange={() => setSelectedUserId(user.id)}
+              user={user}
+            />
           ))}
         </div>
 
-        <button className="primary-button" type="submit">
+        <AppButton type="submit">
           Sign in as {selectedUser?.name ?? "selected user"}
-        </button>
+        </AppButton>
       </form>
     </section>
   );
@@ -283,18 +258,28 @@ export function WorkspaceRedirectScreen() {
   const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate replace to={`/auth?next=${encodeURIComponent(location.pathname)}`} />;
+    return (
+      <Navigate
+        replace
+        to={`/auth?next=${encodeURIComponent(location.pathname)}`}
+      />
+    );
   }
 
   return <Navigate replace to={getWorkspacePathForRole(session.role)} />;
 }
 
-export function RequireRole({ role, children }) {
+export function RequireRole({ children, role }) {
   const { session, isAuthenticated } = useSession();
   const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate replace to={`/auth?next=${encodeURIComponent(location.pathname)}`} />;
+    return (
+      <Navigate
+        replace
+        to={`/auth?next=${encodeURIComponent(location.pathname)}`}
+      />
+    );
   }
 
   if (session.role !== role) {
@@ -328,7 +313,7 @@ export function RoleWorkspaceScreen({ role }) {
         ))}
       </ul>
 
-      <div className="status-grid compact-grid" aria-label={`${role} seed summary`}>
+      <StatusGrid ariaLabel={`${role} seed summary`} compact>
         <StatusCard
           title="Signed in user"
           value={currentUser.name}
@@ -344,37 +329,14 @@ export function RoleWorkspaceScreen({ role }) {
           value={String(countAvailableActions(visibleCards, role))}
           meta="Based on status transitions"
         />
-      </div>
+      </StatusGrid>
 
       <div className="card-preview-list" aria-label={`${role} seed cards`}>
-        {visibleCards.slice(0, 4).map((card) => {
-          const lifecycleStep = getLifecycleStepForStatus(card.status);
-          const transitions = getAvailableTransitions(card, role);
-
-          return (
-            <article className="module-preview" key={card.id}>
-              <div>
-                <span className="card-kicker">{card.phase}</span>
-                <h2>{card.title}</h2>
-                <p>{card.summary}</p>
-              </div>
-              <dl className="card-meta">
-                <div>
-                  <dt>Status</dt>
-                  <dd>{getStatusLabel(card.status)}</dd>
-                </div>
-                <div>
-                  <dt>Lifecycle</dt>
-                  <dd>{lifecycleStep?.label ?? "Unmapped"}</dd>
-                </div>
-                <div>
-                  <dt>Actions</dt>
-                  <dd>{transitions.length}</dd>
-                </div>
-              </dl>
-            </article>
-          );
-        })}
+        {visibleCards
+          .slice(0, 4)
+          .map((card) => (
+            <ModulePreviewCard card={card} key={card.id} role={role} />
+          ))}
       </div>
     </section>
   );
@@ -388,20 +350,8 @@ export function NotFoundScreen() {
       <p className="lead">
         Use the navigation to return to a connected MVP checkpoint route.
       </p>
-      <Link className="primary-link" to="/">
-        Back to overview
-      </Link>
+      <AppLink to="/">Back to overview</AppLink>
     </section>
-  );
-}
-
-function StatusCard({ title, value, meta }) {
-  return (
-    <article className="status-card">
-      <span>{title}</span>
-      <strong>{value}</strong>
-      {meta ? <small>{meta}</small> : null}
-    </article>
   );
 }
 
@@ -410,4 +360,8 @@ function countAvailableActions(cards, role) {
     (total, card) => total + getAvailableTransitions(card, role).length,
     0,
   );
+}
+
+function formatCardCount(count) {
+  return `${count} ${count === 1 ? "card" : "cards"}`;
 }
