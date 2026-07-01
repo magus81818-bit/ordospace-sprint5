@@ -250,6 +250,57 @@ export function canWorkerSubmitForAdminReview(card, actorId) {
   );
 }
 
+export function buildAdminClientReviewSend({
+  actorId,
+  card,
+  nextNumber,
+  note = "",
+  now = new Date(),
+}) {
+  assertValue(actorId, "actorId");
+  assertValue(card?.id, "card");
+  assertValue(nextNumber, "nextNumber");
+
+  if (!canAdminSendToClientReview(card)) {
+    throw new Error("Card is not ready for client review");
+  }
+
+  const cleanNote = cleanText(note);
+  const sequence = String(nextNumber).padStart(3, "0");
+  const timestamp = now.toISOString();
+  const sentCard = {
+    ...card,
+    status: MODULE_STATUS.CLIENT_REVIEW,
+    updatedAt: timestamp,
+  };
+  const activity = {
+    id: `event-admin-send-local-${sequence}`,
+    cardId: card.id,
+    actorId,
+    type: ACTIVITY_TYPES.SENT_TO_CLIENT,
+    fromStatus: MODULE_STATUS.ADMIN_REVIEW,
+    toStatus: MODULE_STATUS.CLIENT_REVIEW,
+    message: `Admin sent ${card.title} to client review.`,
+    createdAt: timestamp,
+  };
+  const comment = cleanNote
+    ? {
+        id: `comment-admin-send-local-${sequence}`,
+        cardId: card.id,
+        authorId: actorId,
+        visibility: "client",
+        body: cleanNote,
+        createdAt: timestamp,
+      }
+    : null;
+
+  return { activity, card: sentCard, comment };
+}
+
+export function canAdminSendToClientReview(card) {
+  return Boolean(card && card.status === MODULE_STATUS.ADMIN_REVIEW);
+}
+
 function cleanText(value) {
   return String(value ?? "").trim();
 }

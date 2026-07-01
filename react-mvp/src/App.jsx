@@ -11,6 +11,7 @@ import {
 } from "react-router-dom";
 
 import { AdminCreateModuleCardPanel } from "./cards/AdminCreateModuleCardPanel.jsx";
+import { AdminReviewModuleCardPanel } from "./cards/AdminReviewModuleCardPanel.jsx";
 import { useModuleCardStore } from "./cards/ModuleCardStoreContext.jsx";
 import { WorkerSubmitModuleCardPanel } from "./cards/WorkerSubmitModuleCardPanel.jsx";
 import { WorkerUpdateModuleCardPanel } from "./cards/WorkerUpdateModuleCardPanel.jsx";
@@ -146,12 +147,12 @@ export function OverviewScreen() {
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 10 worker submit</p>
+      <p className="eyebrow">Round 11 admin review</p>
       <h1>Local ModuleCard state powers role work.</h1>
       <p className="lead">
         Seed users can sign in locally, view role-filtered ModuleCards, and
-        run admin create, worker progress updates, and worker admin-review
-        submission in the current app session.
+        run admin create, worker progress, worker submit, and admin client
+        review send in the current app session.
       </p>
 
       <div className="action-row">
@@ -165,7 +166,7 @@ export function OverviewScreen() {
         ) : null}
       </div>
 
-      <StatusGrid ariaLabel="Round 10 checkpoints">
+      <StatusGrid ariaLabel="Round 11 checkpoints">
         <StatusCard
           title="ModuleCards"
           value={String(moduleCards.length)}
@@ -382,6 +383,7 @@ export function ModuleCardDetailScreen({ role }) {
     activities,
     comments,
     moduleCards,
+    sendAdminModuleCardToClientReview,
     submitWorkerModuleCard,
     updateWorkerModuleCard,
   } = useModuleCardStore();
@@ -433,6 +435,16 @@ export function ModuleCardDetailScreen({ role }) {
             }
           />
         </>
+      ) : null}
+
+      {role === ROLES.ADMIN ? (
+        <AdminReviewModuleCardPanel
+          card={card}
+          currentUser={currentUser}
+          onSend={(input) =>
+            sendAdminModuleCardToClientReview(card.id, input, currentUser.id)
+          }
+        />
       ) : null}
 
       <ModuleDetailPanel
