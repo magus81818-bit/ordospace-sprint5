@@ -87,8 +87,6 @@ export function ClientDecisionModuleCardPanel({ card, currentUser, onDecide }) {
             />
           </label>
 
-          <FormFeedback errors={errors} success={success} />
-
           <div className="form-actions">
             <AppButton type="submit">
               {requiresNote ? "Request revision" : "Approve ModuleCard"}
@@ -96,6 +94,8 @@ export function ClientDecisionModuleCardPanel({ card, currentUser, onDecide }) {
           </div>
         </form>
       ) : null}
+
+      <FormFeedback errors={errors} success={success} />
     </DataPanel>
   );
 }

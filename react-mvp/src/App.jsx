@@ -151,14 +151,15 @@ export function OverviewScreen() {
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 15 validation states</p>
+      <p className="eyebrow">Round 16 browser-verified flow</p>
       <h1>Local ModuleCard state powers role work.</h1>
       <p className="lead">
         Seed users can sign in locally, view role-filtered ModuleCards, and
         run admin create, worker progress, worker submit, and admin client
         review send, plus client approve or revision decisions in the current
         app session. ModuleCard changes now survive refresh through
-        localStorage, with role-scoped activity review and form validation.
+        localStorage, with role-scoped activity review, form validation, and
+        browser-smoked lifecycle checks.
       </p>
 
       <div className="action-row">
@@ -172,7 +173,7 @@ export function OverviewScreen() {
         ) : null}
       </div>
 
-      <StatusGrid ariaLabel="Round 15 checkpoints">
+      <StatusGrid ariaLabel="Round 16 checkpoints">
         <StatusCard
           title="ModuleCards"
           value={String(moduleCards.length)}

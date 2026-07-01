@@ -59,13 +59,13 @@ export function AdminReviewModuleCardPanel({ card, currentUser, onSend }) {
             />
           </label>
 
-          <FormFeedback errors={errors} success={success} />
-
           <div className="form-actions">
             <AppButton type="submit">Send to client review</AppButton>
           </div>
         </form>
       ) : null}
+
+      <FormFeedback errors={errors} success={success} />
     </DataPanel>
   );
 }

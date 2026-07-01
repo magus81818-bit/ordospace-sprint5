@@ -59,13 +59,13 @@ export function WorkerSubmitModuleCardPanel({ card, currentUser, onSubmit }) {
             />
           </label>
 
-          <FormFeedback errors={errors} success={success} />
-
           <div className="form-actions">
             <AppButton type="submit">Submit to admin review</AppButton>
           </div>
         </form>
       ) : null}
+
+      <FormFeedback errors={errors} success={success} />
     </DataPanel>
   );
 }
