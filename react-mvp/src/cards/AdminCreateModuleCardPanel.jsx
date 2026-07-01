@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { PRIORITIES, getRoleLabel } from "../domain/module-card.model.mjs";
-import { AppButton, DataPanel } from "../ui/index.js";
+import { AppButton, DataPanel, EmptyStatePanel, FormFeedback } from "../ui/index.js";
+import { validateAdminCreateInput } from "./module-card-form-validation.mjs";
 
 const defaultForm = {
   title: "",
@@ -23,7 +24,7 @@ export function AdminCreateModuleCardPanel({ currentUser, onCreate, workers }) {
     [workers],
   );
   const [form, setForm] = useState(initialForm);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState([]);
   const [createdMessage, setCreatedMessage] = useState("");
 
   function updateField(field, value) {
@@ -35,8 +36,15 @@ export function AdminCreateModuleCardPanel({ currentUser, onCreate, workers }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    setError("");
+    setErrors([]);
     setCreatedMessage("");
+
+    const validationErrors = validateAdminCreateInput(form, { workers });
+
+    if (validationErrors.length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
 
     try {
       const result = onCreate(form);
@@ -52,8 +60,17 @@ export function AdminCreateModuleCardPanel({ currentUser, onCreate, workers }) {
         deliverable: "",
       });
     } catch (submitError) {
-      setError(submitError.message);
+      setErrors([submitError.message]);
     }
+  }
+
+  if (workers.length === 0) {
+    return (
+      <EmptyStatePanel
+        copy="Add a worker seed account before creating a new ModuleCard."
+        title="No workers are available"
+      />
+    );
   }
 
   return (
@@ -157,8 +174,7 @@ export function AdminCreateModuleCardPanel({ currentUser, onCreate, workers }) {
           />
         </label>
 
-        {error ? <p className="form-error">{error}</p> : null}
-        {createdMessage ? <p className="form-success">{createdMessage}</p> : null}
+        <FormFeedback errors={errors} success={createdMessage} />
 
         <div className="form-actions">
           <AppButton type="submit">Create and assign</AppButton>

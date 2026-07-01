@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 
 import { QC_STATUS, getStatusLabel } from "../domain/module-card.model.mjs";
-import { AppButton, DataPanel } from "../ui/index.js";
+import { AppButton, DataPanel, FormFeedback } from "../ui/index.js";
 import { canWorkerUpdateCard } from "./module-card-actions.mjs";
+import {
+  NOTE_MAX_LENGTH,
+  validateWorkerUpdateInput,
+} from "./module-card-form-validation.mjs";
 
 export function WorkerUpdateModuleCardPanel({ card, currentUser, onUpdate }) {
   const [form, setForm] = useState(() => getWorkerFormFromCard(card));
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState([]);
   const [success, setSuccess] = useState("");
   const isEditable = canWorkerUpdateCard(card, currentUser.id);
 
@@ -23,8 +27,15 @@ export function WorkerUpdateModuleCardPanel({ card, currentUser, onUpdate }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    setError("");
+    setErrors([]);
     setSuccess("");
+
+    const validationErrors = validateWorkerUpdateInput(form, card);
+
+    if (validationErrors.length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
 
     try {
       const result = onUpdate(form);
@@ -38,7 +49,7 @@ export function WorkerUpdateModuleCardPanel({ card, currentUser, onUpdate }) {
         )}.`,
       );
     } catch (submitError) {
-      setError(submitError.message);
+      setErrors([submitError.message]);
     }
   }
 
@@ -110,14 +121,14 @@ export function WorkerUpdateModuleCardPanel({ card, currentUser, onUpdate }) {
         <label className="form-field span-2">
           <span>Team note</span>
           <textarea
+            maxLength={NOTE_MAX_LENGTH}
             onChange={(event) => updateField("note", event.target.value)}
             rows="3"
             value={form.note}
           />
         </label>
 
-        {error ? <p className="form-error">{error}</p> : null}
-        {success ? <p className="form-success">{success}</p> : null}
+        <FormFeedback errors={errors} success={success} />
 
         <div className="form-actions">
           <AppButton type="submit">Save worker update</AppButton>

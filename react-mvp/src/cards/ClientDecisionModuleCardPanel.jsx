@@ -1,31 +1,42 @@
 import { useState } from "react";
 
 import { getStatusLabel } from "../domain/module-card.model.mjs";
-import { AppButton, DataPanel } from "../ui/index.js";
+import { AppButton, DataPanel, FormFeedback } from "../ui/index.js";
 import {
   CLIENT_DECISIONS,
   canClientDecideModuleCard,
 } from "./module-card-actions.mjs";
+import {
+  NOTE_MAX_LENGTH,
+  validateClientDecisionInput,
+} from "./module-card-form-validation.mjs";
 
 export function ClientDecisionModuleCardPanel({ card, currentUser, onDecide }) {
   const [decision, setDecision] = useState(CLIENT_DECISIONS.APPROVE);
   const [note, setNote] = useState("");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState([]);
   const [success, setSuccess] = useState("");
   const canDecide = canClientDecideModuleCard(card, currentUser.id);
   const requiresNote = decision === CLIENT_DECISIONS.REQUEST_REVISION;
 
   function handleSubmit(event) {
     event.preventDefault();
-    setError("");
+    setErrors([]);
     setSuccess("");
+
+    const validationErrors = validateClientDecisionInput({ decision, note });
+
+    if (validationErrors.length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
 
     try {
       const result = onDecide({ decision, note });
       setNote("");
       setSuccess(`${result.card.title} moved to ${getStatusLabel(result.card.status)}.`);
     } catch (submitError) {
-      setError(submitError.message);
+      setErrors([submitError.message]);
     }
   }
 
@@ -68,6 +79,7 @@ export function ClientDecisionModuleCardPanel({ card, currentUser, onDecide }) {
           <label className="form-field span-2">
             <span>{requiresNote ? "Revision note" : "Approval note"}</span>
             <textarea
+              maxLength={NOTE_MAX_LENGTH}
               onChange={(event) => setNote(event.target.value)}
               required={requiresNote}
               rows="3"
@@ -75,8 +87,7 @@ export function ClientDecisionModuleCardPanel({ card, currentUser, onDecide }) {
             />
           </label>
 
-          {error ? <p className="form-error">{error}</p> : null}
-          {success ? <p className="form-success">{success}</p> : null}
+          <FormFeedback errors={errors} success={success} />
 
           <div className="form-actions">
             <AppButton type="submit">

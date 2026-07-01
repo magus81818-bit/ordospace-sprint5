@@ -498,6 +498,7 @@ a.secondary-button {
 .span-2,
 .form-error,
 .form-success,
+.form-feedback,
 .form-actions {
   grid-column: 1 / -1;
 }
@@ -513,6 +514,37 @@ a.secondary-button {
 }
 
 .form-success {
+  color: #1d6244;
+}
+
+.form-feedback {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.form-feedback strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.form-feedback ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.form-feedback.is-error {
+  border: 1px solid #d9aaa5;
+  background: #fff0ec;
+  color: #7f2c28;
+}
+
+.form-feedback.is-success {
+  border: 1px solid #b8d7c2;
+  background: #e8f4ec;
   color: #1d6244;
 }
 
@@ -744,6 +776,16 @@ a.secondary-button {
   color: #5d6963;
 }
 
+.empty-state-panel {
+  max-width: 840px;
+}
+
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 @media (max-width: 760px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -809,6 +851,7 @@ a.secondary-button {
   .span-2,
   .form-error,
   .form-success,
+  .form-feedback,
   .form-actions {
     grid-column: auto;
   }

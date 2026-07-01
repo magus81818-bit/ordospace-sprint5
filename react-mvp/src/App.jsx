@@ -42,6 +42,7 @@ import {
   AppButton,
   AppLink,
   DataPanel,
+  EmptyStatePanel,
   MetricList,
   ModuleDetailPanel,
   ModulePreviewCard,
@@ -150,14 +151,14 @@ export function OverviewScreen() {
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 14 audit trail</p>
+      <p className="eyebrow">Round 15 validation states</p>
       <h1>Local ModuleCard state powers role work.</h1>
       <p className="lead">
         Seed users can sign in locally, view role-filtered ModuleCards, and
         run admin create, worker progress, worker submit, and admin client
         review send, plus client approve or revision decisions in the current
         app session. ModuleCard changes now survive refresh through
-        localStorage, with role-scoped activity review.
+        localStorage, with role-scoped activity review and form validation.
       </p>
 
       <div className="action-row">
@@ -171,7 +172,7 @@ export function OverviewScreen() {
         ) : null}
       </div>
 
-      <StatusGrid ariaLabel="Round 14 checkpoints">
+      <StatusGrid ariaLabel="Round 15 checkpoints">
         <StatusCard
           title="ModuleCards"
           value={String(moduleCards.length)}
@@ -385,18 +386,25 @@ export function RoleWorkspaceScreen({ role }) {
         />
       ) : null}
 
-      <div className="card-preview-list" aria-label={`${role} ModuleCards`}>
-        {visibleCards.map((card) => (
-          <ModulePreviewCard
-            assigneeName={getDisplayNameForUser(mvpSeed.users, card.assigneeId)}
-            card={card}
-            clientName={getDisplayNameForUser(mvpSeed.users, card.clientId)}
-            detailTo={`/workspace/${role}/cards/${card.id}`}
-            key={card.id}
-            role={role}
-          />
-        ))}
-      </div>
+      {visibleCards.length > 0 ? (
+        <div className="card-preview-list" aria-label={`${role} ModuleCards`}>
+          {visibleCards.map((card) => (
+            <ModulePreviewCard
+              assigneeName={getDisplayNameForUser(mvpSeed.users, card.assigneeId)}
+              card={card}
+              clientName={getDisplayNameForUser(mvpSeed.users, card.clientId)}
+              detailTo={`/workspace/${role}/cards/${card.id}`}
+              key={card.id}
+              role={role}
+            />
+          ))}
+        </div>
+      ) : (
+        <EmptyStatePanel
+          copy="No ModuleCards are currently visible for this role and account. New assignments or review handoffs will appear here."
+          title="No visible ModuleCards"
+        />
+      )}
     </section>
   );
 }
@@ -434,8 +442,8 @@ export function ModuleCardDetailScreen({ role }) {
       <p className="eyebrow">{role} card detail</p>
       <h1>{card.title}</h1>
       <p className="lead">
-        Detail view for {currentUser.name}. Later rounds will add the remaining
-        lifecycle actions.
+        Detail view for {currentUser.name}. Lifecycle actions use local state,
+        validation, and role-specific visibility.
       </p>
 
       <div className="action-row">
