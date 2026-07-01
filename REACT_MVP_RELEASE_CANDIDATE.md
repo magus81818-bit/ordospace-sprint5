@@ -49,6 +49,18 @@ For an already running preview URL:
 npm.cmd run mvp:smoke -- --url http://127.0.0.1:4174/
 ```
 
+For a protected Vercel preview, enable Protection Bypass for Automation in
+Vercel and run the smoke with the generated secret in the environment:
+
+```powershell
+$env:VERCEL_AUTOMATION_BYPASS_SECRET='<vercel-generated-secret>'
+npm.cmd run mvp:smoke -- --url <preview-url>
+```
+
+The smoke harness sends `x-vercel-protection-bypass` and asks Vercel to set the
+bypass cookie for in-browser navigations. Do not commit or store the bypass
+secret in repo files or shared memory.
+
 ## Vercel Preview Guidance
 
 Use a Vercel preview deployment only after the user approves creating a public
@@ -68,4 +80,6 @@ The final production cutover should happen only after:
 
 - `npm.cmd run mvp:release-check` passes.
 - A public preview URL is smoke-tested with `npm.cmd run mvp:smoke -- --url <preview-url>`.
+  If the preview is protected by Vercel Authentication, configure a bypass
+  secret first and rerun the smoke.
 - The user approves replacing or routing the production URL.

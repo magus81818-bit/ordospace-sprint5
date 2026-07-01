@@ -21,6 +21,7 @@ function parseArgs(argv) {
     keepOpen: false,
     preview: false,
     url: "",
+    vercelBypassSecret: process.env.VERCEL_AUTOMATION_BYPASS_SECRET || "",
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -40,6 +41,12 @@ function parseArgs(argv) {
 
     if (arg === "--keep-open") {
       args.keepOpen = true;
+      continue;
+    }
+
+    if (arg === "--vercel-bypass-secret") {
+      args.vercelBypassSecret = argv[index + 1];
+      index += 1;
       continue;
     }
 
@@ -77,6 +84,8 @@ function printHelp() {
     "  --chrome <path>   Explicit Chrome/Edge executable path.",
     "  --keep-open       Leave the browser open for manual inspection.",
     "  --preview         Serve the built dist-react artifact with Vite preview.",
+    "  --vercel-bypass-secret <secret>",
+    "                    Optional Vercel deployment-protection bypass secret.",
   ].join("\n"));
 }
 
@@ -528,17 +537,56 @@ function formatException(params) {
 }
 
 async function waitForReactReady(cdp) {
-  await waitUntil(
-    "React MVP readiness",
-    async () => {
-      return evaluate(cdp, `
-        document.readyState !== "loading" &&
-        !!document.querySelector(".app-shell") &&
-        document.body.innerText.includes("ORDOSPACE")
-      `);
+  try {
+    await waitUntil(
+      "React MVP readiness",
+      async () => {
+        return evaluate(cdp, `
+          document.readyState !== "loading" &&
+          !!document.querySelector(".app-shell") &&
+          document.body.innerText.includes("ORDOSPACE")
+        `);
+      },
+      READY_TIMEOUT_MS,
+    );
+  } catch (error) {
+    const diagnostic = await evaluate(cdp, `
+      (() => {
+        const body = document.body ? document.body.innerText || "" : "";
+        return {
+          title: document.title || "",
+          hasAppShell: !!document.querySelector(".app-shell"),
+          hasRoot: !!document.querySelector("#root"),
+          hasVercelLogin:
+            /Login\\s+[–-]\\s+Vercel/i.test(document.title || "") ||
+            (body.includes("Continue with Email") && body.includes("Vercel")),
+        };
+      })()
+    `).catch(() => null);
+
+    if (diagnostic?.hasVercelLogin) {
+      throw new Error(
+        "React MVP readiness blocked by Vercel Authentication. Set VERCEL_AUTOMATION_BYPASS_SECRET or pass --vercel-bypass-secret to smoke protected preview deployments.",
+      );
+    }
+
+    throw error;
+  }
+}
+
+async function applyVercelBypassHeaders(cdp, secret) {
+  if (!secret) {
+    return false;
+  }
+
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setExtraHTTPHeaders", {
+    headers: {
+      "x-vercel-protection-bypass": secret,
+      "x-vercel-set-bypass-cookie": "true",
     },
-    READY_TIMEOUT_MS,
-  );
+  });
+  return true;
 }
 
 function getBrowserFlowScript() {
@@ -972,6 +1020,7 @@ async function runSmoke(args) {
     await cdp.send("Runtime.enable");
     await cdp.send("Log.enable");
     await cdp.send("Page.enable");
+    const usedVercelBypass = await applyVercelBypassHeaders(cdp, args.vercelBypassSecret);
     await cdp.send("Page.navigate", { url: targetUrl });
     await waitForReactReady(cdp);
 
@@ -993,6 +1042,7 @@ async function runSmoke(args) {
       ok: failures.length === 0,
       url: targetUrl,
       browser: browserPath,
+      vercelBypass: usedVercelBypass,
       checkedAt: new Date().toISOString(),
       flow,
       postRefresh,
