@@ -19,6 +19,7 @@ function parseArgs(argv) {
   const args = {
     chrome: "",
     keepOpen: false,
+    preview: false,
     url: "",
   };
 
@@ -39,6 +40,11 @@ function parseArgs(argv) {
 
     if (arg === "--keep-open") {
       args.keepOpen = true;
+      continue;
+    }
+
+    if (arg === "--preview") {
+      args.preview = true;
       continue;
     }
 
@@ -63,12 +69,14 @@ function printHelp() {
     "",
     "Usage:",
     "  node react-mvp/scripts/smoke-browser.cjs",
+    "  node react-mvp/scripts/smoke-browser.cjs --preview",
     "  node react-mvp/scripts/smoke-browser.cjs --url http://127.0.0.1:5174/",
     "",
     "Options:",
     "  --url <url>       Existing React MVP URL. If omitted, a temp Vite server is started.",
     "  --chrome <path>   Explicit Chrome/Edge executable path.",
     "  --keep-open       Leave the browser open for manual inspection.",
+    "  --preview         Serve the built dist-react artifact with Vite preview.",
   ].join("\n"));
 }
 
@@ -162,13 +170,17 @@ async function waitUntil(label, fn, timeoutMs = READY_TIMEOUT_MS) {
   throw new Error(`${label} timed out${lastError ? `: ${lastError.message}` : ""}`);
 }
 
-async function startViteServer() {
+async function startViteServer({ preview = false } = {}) {
   const port = await getFreePort();
   const viteBin = path.join(PROJECT_ROOT, "node_modules", "vite", "bin", "vite.js");
+  const commandArgs = preview
+    ? ["preview"]
+    : [];
   const server = childProcess.spawn(
     process.execPath,
     [
       viteBin,
+      ...commandArgs,
       "--host",
       "127.0.0.1",
       "--port",
@@ -191,7 +203,7 @@ async function startViteServer() {
   server.stderr.on("data", (chunk) => logs.push(String(chunk)));
 
   await waitUntil(
-    "Vite dev server",
+    preview ? "Vite preview server" : "Vite dev server",
     async () => {
       const body = await httpText(`http://127.0.0.1:${port}/`);
       return body.includes("React MVP");
@@ -924,7 +936,7 @@ function getPostRefreshScript() {
 }
 
 async function runSmoke(args) {
-  const vite = args.url ? null : await startViteServer();
+  const vite = args.url ? null : await startViteServer({ preview: args.preview });
   const targetUrl = args.url || vite.url;
   const browserPath = findBrowser(args.chrome);
   const browserPort = await getFreePort();

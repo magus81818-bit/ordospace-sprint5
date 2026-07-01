@@ -21,6 +21,8 @@
     "mvp:validate-activity": "node react-mvp/scripts/validate-activity-review.mjs",
     "mvp:validate-forms": "node react-mvp/scripts/validate-form-polish.mjs",
     "mvp:smoke": "node react-mvp/scripts/smoke-browser.cjs",
+    "mvp:smoke:preview": "node react-mvp/scripts/smoke-browser.cjs --preview",
+    "mvp:release-check": "npm run mvp:check && npm run mvp:smoke:preview",
     "mvp:check": "npm run mvp:validate-data && npm run mvp:validate-session && npm run mvp:validate-cards && npm run mvp:validate-create && npm run mvp:validate-worker && npm run mvp:validate-submit && npm run mvp:validate-admin-review && npm run mvp:validate-client-decision && npm run mvp:validate-persistence && npm run mvp:validate-activity && npm run mvp:validate-forms && npm run mvp:build",
     "check:js": "node --check app/router/hash-router.js && node --check app/qa/runtime-qa.js && node --check app/qa/smoke-check.js",
     "smoke": "node app/qa/smoke-check.js --runtime-qa"
