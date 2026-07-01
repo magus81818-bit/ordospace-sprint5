@@ -12,6 +12,7 @@ import {
 
 import { AdminCreateModuleCardPanel } from "./cards/AdminCreateModuleCardPanel.jsx";
 import { useModuleCardStore } from "./cards/ModuleCardStoreContext.jsx";
+import { WorkerUpdateModuleCardPanel } from "./cards/WorkerUpdateModuleCardPanel.jsx";
 import { mvpSeed } from "./data/mvp-seed.mjs";
 import {
   LIFECYCLE_STEPS,
@@ -144,11 +145,12 @@ export function OverviewScreen() {
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 8 admin create</p>
-      <h1>Local ModuleCard state powers each workspace.</h1>
+      <p className="eyebrow">Round 9 worker updates</p>
+      <h1>Local ModuleCard state powers role work.</h1>
       <p className="lead">
         Seed users can sign in locally, view role-filtered ModuleCards, and
-        admins can create a new assigned card in the current app session.
+        run admin create plus worker progress updates in the current app
+        session.
       </p>
 
       <div className="action-row">
@@ -162,7 +164,7 @@ export function OverviewScreen() {
         ) : null}
       </div>
 
-      <StatusGrid ariaLabel="Round 8 checkpoints">
+      <StatusGrid ariaLabel="Round 9 checkpoints">
         <StatusCard
           title="ModuleCards"
           value={String(moduleCards.length)}
@@ -375,7 +377,8 @@ export function RoleWorkspaceScreen({ role }) {
 export function ModuleCardDetailScreen({ role }) {
   const { cardId } = useParams();
   const { currentUser } = useSession();
-  const { activities, comments, moduleCards } = useModuleCardStore();
+  const { activities, comments, moduleCards, updateWorkerModuleCard } =
+    useModuleCardStore();
   const visibleCards = getCardsForRole(moduleCards, role, currentUser?.id);
   const card = getCardById(visibleCards, cardId);
 
@@ -406,6 +409,16 @@ export function ModuleCardDetailScreen({ role }) {
           Back to list
         </AppLink>
       </div>
+
+      {role === ROLES.WORKER ? (
+        <WorkerUpdateModuleCardPanel
+          card={card}
+          currentUser={currentUser}
+          onUpdate={(input) =>
+            updateWorkerModuleCard(card.id, input, currentUser.id)
+          }
+        />
+      ) : null}
 
       <ModuleDetailPanel
         activities={getActivityForCard(activities, card.id)}

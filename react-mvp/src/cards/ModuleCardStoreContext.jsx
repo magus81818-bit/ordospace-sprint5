@@ -11,6 +11,7 @@ import { mvpSeed } from "../data/mvp-seed.mjs";
 import { ROLES } from "../domain/module-card.model.mjs";
 import {
   buildAssignedModuleCard,
+  buildWorkerModuleCardUpdate,
   getNextLocalCardNumber,
 } from "./module-card-actions.mjs";
 
@@ -19,9 +20,10 @@ const defaultClient = mvpSeed.users.find((user) => user.role === ROLES.CLIENT);
 
 export function ModuleCardStoreProvider({ children }) {
   const [moduleCards, setModuleCards] = useState(() => [...mvpSeed.moduleCards]);
-  const [comments] = useState(() => [...mvpSeed.comments]);
+  const [comments, setComments] = useState(() => [...mvpSeed.comments]);
   const [activities, setActivities] = useState(() => [...mvpSeed.activities]);
   const nextLocalCardNumber = useRef(getNextLocalCardNumber(mvpSeed.moduleCards));
+  const nextLocalWorkerUpdateNumber = useRef(1);
 
   const createAssignedModuleCard = useCallback((input, createdBy) => {
     const result = buildAssignedModuleCard({
@@ -38,14 +40,48 @@ export function ModuleCardStoreProvider({ children }) {
     return result;
   }, []);
 
+  const updateWorkerModuleCard = useCallback(
+    (cardId, input, actorId) => {
+      const card = moduleCards.find((currentCard) => currentCard.id === cardId);
+      const result = buildWorkerModuleCardUpdate({
+        actorId,
+        card,
+        input,
+        nextNumber: nextLocalWorkerUpdateNumber.current,
+      });
+
+      nextLocalWorkerUpdateNumber.current += 1;
+      setModuleCards((currentCards) =>
+        currentCards.map((currentCard) =>
+          currentCard.id === cardId ? result.card : currentCard,
+        ),
+      );
+      setActivities((currentActivities) => [...currentActivities, result.activity]);
+
+      if (result.comment) {
+        setComments((currentComments) => [...currentComments, result.comment]);
+      }
+
+      return result;
+    },
+    [moduleCards],
+  );
+
   const value = useMemo(
     () => ({
       activities,
       comments,
       createAssignedModuleCard,
       moduleCards,
+      updateWorkerModuleCard,
     }),
-    [activities, comments, createAssignedModuleCard, moduleCards],
+    [
+      activities,
+      comments,
+      createAssignedModuleCard,
+      moduleCards,
+      updateWorkerModuleCard,
+    ],
   );
 
   return (

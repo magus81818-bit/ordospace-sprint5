@@ -3,12 +3,19 @@ import {
   MODULE_STATUS,
   PRIORITIES,
   QC_STATUS,
+  getStatusLabel,
 } from "../domain/module-card.model.mjs";
 
 const DEFAULT_PROJECT = Object.freeze({
   id: "project-commerce",
   name: "Commerce rebuild",
 });
+const WORKER_EDITABLE_STATUSES = Object.freeze([
+  MODULE_STATUS.ASSIGNED,
+  MODULE_STATUS.IN_PROGRESS,
+  MODULE_STATUS.QC_READY,
+  MODULE_STATUS.REVISION_REQUESTED,
+]);
 
 export function buildAssignedModuleCard({
   clientId,
@@ -91,6 +98,101 @@ export function getNextLocalCardNumber(cards) {
   return cards.length + 1;
 }
 
+export function buildWorkerModuleCardUpdate({
+  actorId,
+  card,
+  input,
+  nextNumber,
+  now = new Date(),
+}) {
+  assertValue(actorId, "actorId");
+  assertValue(card?.id, "card");
+  assertValue(nextNumber, "nextNumber");
+
+  if (!canWorkerUpdateCard(card, actorId)) {
+    throw new Error("Card is not editable by this worker");
+  }
+
+  const progress = Number(input.progress);
+  const loggedHours = Number(input.loggedHours);
+  const qcStatus = cleanText(input.qcStatus);
+  const note = cleanText(input.note);
+
+  if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+    throw new Error("progress must be between 0 and 100");
+  }
+
+  if (!Number.isFinite(loggedHours) || loggedHours < 0) {
+    throw new Error("loggedHours must be 0 or greater");
+  }
+
+  if (!Object.values(QC_STATUS).includes(qcStatus)) {
+    throw new Error("qcStatus is invalid");
+  }
+
+  const roundedProgress = Math.round(progress);
+  const nextStatus = getWorkerNextStatus(card, {
+    loggedHours,
+    note,
+    progress: roundedProgress,
+    qcStatus,
+  });
+  const hasChange =
+    roundedProgress !== card.progress ||
+    loggedHours !== card.loggedHours ||
+    qcStatus !== card.qcStatus ||
+    nextStatus !== card.status ||
+    Boolean(note);
+
+  if (!hasChange) {
+    throw new Error("No worker update was provided");
+  }
+
+  const sequence = String(nextNumber).padStart(3, "0");
+  const timestamp = now.toISOString();
+  const updatedCard = {
+    ...card,
+    loggedHours,
+    progress: roundedProgress,
+    qcStatus,
+    status: nextStatus,
+    updatedAt: timestamp,
+  };
+  const activity = {
+    id: `event-worker-local-${sequence}`,
+    cardId: card.id,
+    actorId,
+    type:
+      nextStatus === card.status
+        ? ACTIVITY_TYPES.QC_UPDATED
+        : ACTIVITY_TYPES.STATUS_CHANGED,
+    fromStatus: card.status,
+    toStatus: nextStatus,
+    message: buildWorkerActivityMessage(card, updatedCard),
+    createdAt: timestamp,
+  };
+  const comment = note
+    ? {
+        id: `comment-worker-local-${sequence}`,
+        cardId: card.id,
+        authorId: actorId,
+        visibility: "team",
+        body: note,
+        createdAt: timestamp,
+      }
+    : null;
+
+  return { activity, card: updatedCard, comment };
+}
+
+export function canWorkerUpdateCard(card, actorId) {
+  return Boolean(
+    card &&
+      card.assigneeId === actorId &&
+      WORKER_EDITABLE_STATUSES.includes(card.status),
+  );
+}
+
 function cleanText(value) {
   return String(value ?? "").trim();
 }
@@ -105,4 +207,44 @@ function assertDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new Error("dueDate must use YYYY-MM-DD");
   }
+}
+
+function getWorkerNextStatus(card, update) {
+  if (
+    update.progress >= 100 &&
+    update.qcStatus === QC_STATUS.PASSED
+  ) {
+    return MODULE_STATUS.QC_READY;
+  }
+
+  if (
+    card.status === MODULE_STATUS.QC_READY &&
+    (update.progress < 100 || update.qcStatus !== QC_STATUS.PASSED)
+  ) {
+    return MODULE_STATUS.IN_PROGRESS;
+  }
+
+  if (
+    card.status === MODULE_STATUS.ASSIGNED ||
+    card.status === MODULE_STATUS.REVISION_REQUESTED
+  ) {
+    const workerStarted =
+      update.progress > 0 ||
+      update.loggedHours > card.loggedHours ||
+      Boolean(update.note);
+
+    return workerStarted ? MODULE_STATUS.IN_PROGRESS : card.status;
+  }
+
+  return card.status;
+}
+
+function buildWorkerActivityMessage(card, updatedCard) {
+  if (card.status !== updatedCard.status) {
+    return `Worker moved ${card.title} from ${getStatusLabel(
+      card.status,
+    )} to ${getStatusLabel(updatedCard.status)}.`;
+  }
+
+  return `Worker updated ${card.title} to ${updatedCard.progress}% progress with QC ${updatedCard.qcStatus}.`;
 }

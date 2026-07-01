@@ -436,6 +436,10 @@ a.secondary-button {
   max-width: 840px;
 }
 
+.worker-update-panel {
+  max-width: 840px;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -507,6 +511,22 @@ a.secondary-button {
 
 .form-actions .primary-button {
   padding: 0 18px;
+}
+
+.range-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 14px;
+}
+
+.range-row input {
+  padding: 0;
+}
+
+.range-row strong {
+  color: #153b34;
+  text-align: right;
 }
 
 .module-preview {
@@ -669,6 +689,14 @@ a.secondary-button {
 
   .form-actions .primary-button {
     width: 100%;
+  }
+
+  .range-row {
+    grid-template-columns: 1fr;
+  }
+
+  .range-row strong {
+    text-align: left;
   }
 
   .card-meta {
