@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -15,21 +16,54 @@ import {
   buildClientModuleCardDecision,
   buildWorkerAdminReviewSubmission,
   buildWorkerModuleCardUpdate,
-  getNextLocalCardNumber,
 } from "./module-card-actions.mjs";
+import {
+  readStoredModuleCardStore,
+  saveModuleCardStoreState,
+} from "./module-card-store.service.mjs";
 
 const ModuleCardStoreContext = createContext(null);
 const defaultClient = mvpSeed.users.find((user) => user.role === ROLES.CLIENT);
 
 export function ModuleCardStoreProvider({ children }) {
-  const [moduleCards, setModuleCards] = useState(() => [...mvpSeed.moduleCards]);
-  const [comments, setComments] = useState(() => [...mvpSeed.comments]);
-  const [activities, setActivities] = useState(() => [...mvpSeed.activities]);
-  const nextLocalAdminSendNumber = useRef(1);
-  const nextLocalCardNumber = useRef(getNextLocalCardNumber(mvpSeed.moduleCards));
-  const nextLocalClientDecisionNumber = useRef(1);
-  const nextLocalWorkerSubmitNumber = useRef(1);
-  const nextLocalWorkerUpdateNumber = useRef(1);
+  const [initialStoreState] = useState(() => readStoredModuleCardStore());
+  const [moduleCards, setModuleCards] = useState(
+    () => initialStoreState.moduleCards,
+  );
+  const [comments, setComments] = useState(() => initialStoreState.comments);
+  const [activities, setActivities] = useState(
+    () => initialStoreState.activities,
+  );
+  const nextLocalAdminSendNumber = useRef(
+    initialStoreState.counters.nextLocalAdminSendNumber,
+  );
+  const nextLocalCardNumber = useRef(
+    initialStoreState.counters.nextLocalCardNumber,
+  );
+  const nextLocalClientDecisionNumber = useRef(
+    initialStoreState.counters.nextLocalClientDecisionNumber,
+  );
+  const nextLocalWorkerSubmitNumber = useRef(
+    initialStoreState.counters.nextLocalWorkerSubmitNumber,
+  );
+  const nextLocalWorkerUpdateNumber = useRef(
+    initialStoreState.counters.nextLocalWorkerUpdateNumber,
+  );
+
+  useEffect(() => {
+    saveModuleCardStoreState({
+      moduleCards,
+      comments,
+      activities,
+      counters: {
+        nextLocalAdminSendNumber: nextLocalAdminSendNumber.current,
+        nextLocalCardNumber: nextLocalCardNumber.current,
+        nextLocalClientDecisionNumber: nextLocalClientDecisionNumber.current,
+        nextLocalWorkerSubmitNumber: nextLocalWorkerSubmitNumber.current,
+        nextLocalWorkerUpdateNumber: nextLocalWorkerUpdateNumber.current,
+      },
+    });
+  }, [activities, comments, moduleCards]);
 
   const createAssignedModuleCard = useCallback((input, createdBy) => {
     const result = buildAssignedModuleCard({

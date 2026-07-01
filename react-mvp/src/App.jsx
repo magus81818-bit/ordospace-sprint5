@@ -148,13 +148,14 @@ export function OverviewScreen() {
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 12 client decision</p>
+      <p className="eyebrow">Round 13 persistence</p>
       <h1>Local ModuleCard state powers role work.</h1>
       <p className="lead">
         Seed users can sign in locally, view role-filtered ModuleCards, and
         run admin create, worker progress, worker submit, and admin client
         review send, plus client approve or revision decisions in the current
-        app session.
+        app session. ModuleCard changes now survive refresh through
+        localStorage.
       </p>
 
       <div className="action-row">
@@ -168,7 +169,7 @@ export function OverviewScreen() {
         ) : null}
       </div>
 
-      <StatusGrid ariaLabel="Round 12 checkpoints">
+      <StatusGrid ariaLabel="Round 13 checkpoints">
         <StatusCard
           title="ModuleCards"
           value={String(moduleCards.length)}
@@ -178,6 +179,11 @@ export function OverviewScreen() {
           title="Session"
           value={isAuthenticated ? "Active" : "Required"}
           meta="Stored in localStorage"
+        />
+        <StatusCard
+          title="ModuleCard store"
+          value="Persistent"
+          meta="Cards, comments, activities"
         />
         <StatusCard
           title="Protected roles"
