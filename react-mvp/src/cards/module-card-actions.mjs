@@ -193,6 +193,63 @@ export function canWorkerUpdateCard(card, actorId) {
   );
 }
 
+export function buildWorkerAdminReviewSubmission({
+  actorId,
+  card,
+  nextNumber,
+  note = "",
+  now = new Date(),
+}) {
+  assertValue(actorId, "actorId");
+  assertValue(card?.id, "card");
+  assertValue(nextNumber, "nextNumber");
+
+  if (!canWorkerSubmitForAdminReview(card, actorId)) {
+    throw new Error("Card is not ready for admin review submission");
+  }
+
+  const cleanNote = cleanText(note);
+  const sequence = String(nextNumber).padStart(3, "0");
+  const timestamp = now.toISOString();
+  const submittedCard = {
+    ...card,
+    status: MODULE_STATUS.ADMIN_REVIEW,
+    updatedAt: timestamp,
+  };
+  const activity = {
+    id: `event-submit-local-${sequence}`,
+    cardId: card.id,
+    actorId,
+    type: ACTIVITY_TYPES.SUBMITTED,
+    fromStatus: MODULE_STATUS.QC_READY,
+    toStatus: MODULE_STATUS.ADMIN_REVIEW,
+    message: `Worker submitted ${card.title} for admin review.`,
+    createdAt: timestamp,
+  };
+  const comment = cleanNote
+    ? {
+        id: `comment-submit-local-${sequence}`,
+        cardId: card.id,
+        authorId: actorId,
+        visibility: "team",
+        body: cleanNote,
+        createdAt: timestamp,
+      }
+    : null;
+
+  return { activity, card: submittedCard, comment };
+}
+
+export function canWorkerSubmitForAdminReview(card, actorId) {
+  return Boolean(
+    card &&
+      card.assigneeId === actorId &&
+      card.status === MODULE_STATUS.QC_READY &&
+      card.progress >= 100 &&
+      card.qcStatus === QC_STATUS.PASSED,
+  );
+}
+
 function cleanText(value) {
   return String(value ?? "").trim();
 }

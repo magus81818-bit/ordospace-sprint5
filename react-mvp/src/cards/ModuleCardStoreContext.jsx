@@ -11,6 +11,7 @@ import { mvpSeed } from "../data/mvp-seed.mjs";
 import { ROLES } from "../domain/module-card.model.mjs";
 import {
   buildAssignedModuleCard,
+  buildWorkerAdminReviewSubmission,
   buildWorkerModuleCardUpdate,
   getNextLocalCardNumber,
 } from "./module-card-actions.mjs";
@@ -23,6 +24,7 @@ export function ModuleCardStoreProvider({ children }) {
   const [comments, setComments] = useState(() => [...mvpSeed.comments]);
   const [activities, setActivities] = useState(() => [...mvpSeed.activities]);
   const nextLocalCardNumber = useRef(getNextLocalCardNumber(mvpSeed.moduleCards));
+  const nextLocalWorkerSubmitNumber = useRef(1);
   const nextLocalWorkerUpdateNumber = useRef(1);
 
   const createAssignedModuleCard = useCallback((input, createdBy) => {
@@ -67,12 +69,40 @@ export function ModuleCardStoreProvider({ children }) {
     [moduleCards],
   );
 
+  const submitWorkerModuleCard = useCallback(
+    (cardId, input, actorId) => {
+      const card = moduleCards.find((currentCard) => currentCard.id === cardId);
+      const result = buildWorkerAdminReviewSubmission({
+        actorId,
+        card,
+        nextNumber: nextLocalWorkerSubmitNumber.current,
+        note: input?.note,
+      });
+
+      nextLocalWorkerSubmitNumber.current += 1;
+      setModuleCards((currentCards) =>
+        currentCards.map((currentCard) =>
+          currentCard.id === cardId ? result.card : currentCard,
+        ),
+      );
+      setActivities((currentActivities) => [...currentActivities, result.activity]);
+
+      if (result.comment) {
+        setComments((currentComments) => [...currentComments, result.comment]);
+      }
+
+      return result;
+    },
+    [moduleCards],
+  );
+
   const value = useMemo(
     () => ({
       activities,
       comments,
       createAssignedModuleCard,
       moduleCards,
+      submitWorkerModuleCard,
       updateWorkerModuleCard,
     }),
     [
@@ -80,6 +110,7 @@ export function ModuleCardStoreProvider({ children }) {
       comments,
       createAssignedModuleCard,
       moduleCards,
+      submitWorkerModuleCard,
       updateWorkerModuleCard,
     ],
   );

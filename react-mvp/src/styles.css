@@ -440,6 +440,10 @@ a.secondary-button {
   max-width: 840px;
 }
 
+.worker-submit-panel {
+  max-width: 840px;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

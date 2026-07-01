@@ -14,7 +14,8 @@
     "mvp:validate-cards": "node react-mvp/scripts/validate-card-routes.mjs",
     "mvp:validate-create": "node react-mvp/scripts/validate-admin-create.mjs",
     "mvp:validate-worker": "node react-mvp/scripts/validate-worker-update.mjs",
-    "mvp:check": "npm run mvp:validate-data && npm run mvp:validate-session && npm run mvp:validate-cards && npm run mvp:validate-create && npm run mvp:validate-worker && npm run mvp:build",
+    "mvp:validate-submit": "node react-mvp/scripts/validate-worker-submit.mjs",
+    "mvp:check": "npm run mvp:validate-data && npm run mvp:validate-session && npm run mvp:validate-cards && npm run mvp:validate-create && npm run mvp:validate-worker && npm run mvp:validate-submit && npm run mvp:build",
     "check:js": "node --check app/router/hash-router.js && node --check app/qa/runtime-qa.js && node --check app/qa/smoke-check.js",
     "smoke": "node app/qa/smoke-check.js --runtime-qa"
   },
