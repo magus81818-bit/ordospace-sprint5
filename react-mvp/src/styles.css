@@ -440,6 +440,10 @@ a.secondary-button {
   max-width: 840px;
 }
 
+.client-decision-panel {
+  max-width: 840px;
+}
+
 .worker-update-panel {
   max-width: 840px;
 }
@@ -519,6 +523,45 @@ a.secondary-button {
 
 .form-actions .primary-button {
   padding: 0 18px;
+}
+
+.decision-options {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.decision-options legend {
+  margin-bottom: 8px;
+  color: #6d756f;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.decision-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 18px;
+  color: #153b34;
+  font-weight: 800;
+}
+
+.decision-options input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  accent-color: #153b34;
+}
+
+.decision-options label span {
+  color: #153b34;
+  font-size: 14px;
+  text-transform: none;
 }
 
 .range-row {

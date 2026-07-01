@@ -12,6 +12,7 @@ import {
 
 import { AdminCreateModuleCardPanel } from "./cards/AdminCreateModuleCardPanel.jsx";
 import { AdminReviewModuleCardPanel } from "./cards/AdminReviewModuleCardPanel.jsx";
+import { ClientDecisionModuleCardPanel } from "./cards/ClientDecisionModuleCardPanel.jsx";
 import { useModuleCardStore } from "./cards/ModuleCardStoreContext.jsx";
 import { WorkerSubmitModuleCardPanel } from "./cards/WorkerSubmitModuleCardPanel.jsx";
 import { WorkerUpdateModuleCardPanel } from "./cards/WorkerUpdateModuleCardPanel.jsx";
@@ -147,12 +148,13 @@ export function OverviewScreen() {
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 11 admin review</p>
+      <p className="eyebrow">Round 12 client decision</p>
       <h1>Local ModuleCard state powers role work.</h1>
       <p className="lead">
         Seed users can sign in locally, view role-filtered ModuleCards, and
         run admin create, worker progress, worker submit, and admin client
-        review send in the current app session.
+        review send, plus client approve or revision decisions in the current
+        app session.
       </p>
 
       <div className="action-row">
@@ -166,7 +168,7 @@ export function OverviewScreen() {
         ) : null}
       </div>
 
-      <StatusGrid ariaLabel="Round 11 checkpoints">
+      <StatusGrid ariaLabel="Round 12 checkpoints">
         <StatusCard
           title="ModuleCards"
           value={String(moduleCards.length)}
@@ -382,6 +384,7 @@ export function ModuleCardDetailScreen({ role }) {
   const {
     activities,
     comments,
+    decideClientModuleCard,
     moduleCards,
     sendAdminModuleCardToClientReview,
     submitWorkerModuleCard,
@@ -443,6 +446,16 @@ export function ModuleCardDetailScreen({ role }) {
           currentUser={currentUser}
           onSend={(input) =>
             sendAdminModuleCardToClientReview(card.id, input, currentUser.id)
+          }
+        />
+      ) : null}
+
+      {role === ROLES.CLIENT ? (
+        <ClientDecisionModuleCardPanel
+          card={card}
+          currentUser={currentUser}
+          onDecide={(input) =>
+            decideClientModuleCard(card.id, input, currentUser.id)
           }
         />
       ) : null}

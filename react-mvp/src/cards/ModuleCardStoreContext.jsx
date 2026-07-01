@@ -12,6 +12,7 @@ import { ROLES } from "../domain/module-card.model.mjs";
 import {
   buildAdminClientReviewSend,
   buildAssignedModuleCard,
+  buildClientModuleCardDecision,
   buildWorkerAdminReviewSubmission,
   buildWorkerModuleCardUpdate,
   getNextLocalCardNumber,
@@ -26,6 +27,7 @@ export function ModuleCardStoreProvider({ children }) {
   const [activities, setActivities] = useState(() => [...mvpSeed.activities]);
   const nextLocalAdminSendNumber = useRef(1);
   const nextLocalCardNumber = useRef(getNextLocalCardNumber(mvpSeed.moduleCards));
+  const nextLocalClientDecisionNumber = useRef(1);
   const nextLocalWorkerSubmitNumber = useRef(1);
   const nextLocalWorkerUpdateNumber = useRef(1);
 
@@ -125,11 +127,40 @@ export function ModuleCardStoreProvider({ children }) {
     [moduleCards],
   );
 
+  const decideClientModuleCard = useCallback(
+    (cardId, input, actorId) => {
+      const card = moduleCards.find((currentCard) => currentCard.id === cardId);
+      const result = buildClientModuleCardDecision({
+        actorId,
+        card,
+        decision: input?.decision,
+        nextNumber: nextLocalClientDecisionNumber.current,
+        note: input?.note,
+      });
+
+      nextLocalClientDecisionNumber.current += 1;
+      setModuleCards((currentCards) =>
+        currentCards.map((currentCard) =>
+          currentCard.id === cardId ? result.card : currentCard,
+        ),
+      );
+      setActivities((currentActivities) => [...currentActivities, result.activity]);
+
+      if (result.comment) {
+        setComments((currentComments) => [...currentComments, result.comment]);
+      }
+
+      return result;
+    },
+    [moduleCards],
+  );
+
   const value = useMemo(
     () => ({
       activities,
       comments,
       createAssignedModuleCard,
+      decideClientModuleCard,
       moduleCards,
       sendAdminModuleCardToClientReview,
       submitWorkerModuleCard,
@@ -139,6 +170,7 @@ export function ModuleCardStoreProvider({ children }) {
       activities,
       comments,
       createAssignedModuleCard,
+      decideClientModuleCard,
       moduleCards,
       sendAdminModuleCardToClientReview,
       submitWorkerModuleCard,

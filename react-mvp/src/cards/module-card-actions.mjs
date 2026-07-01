@@ -16,6 +16,10 @@ const WORKER_EDITABLE_STATUSES = Object.freeze([
   MODULE_STATUS.QC_READY,
   MODULE_STATUS.REVISION_REQUESTED,
 ]);
+export const CLIENT_DECISIONS = Object.freeze({
+  APPROVE: "approve",
+  REQUEST_REVISION: "request_revision",
+});
 
 export function buildAssignedModuleCard({
   clientId,
@@ -299,6 +303,87 @@ export function buildAdminClientReviewSend({
 
 export function canAdminSendToClientReview(card) {
   return Boolean(card && card.status === MODULE_STATUS.ADMIN_REVIEW);
+}
+
+export function buildClientModuleCardDecision({
+  actorId,
+  card,
+  decision,
+  nextNumber,
+  note = "",
+  now = new Date(),
+}) {
+  assertValue(actorId, "actorId");
+  assertValue(card?.id, "card");
+  assertValue(nextNumber, "nextNumber");
+
+  if (!canClientDecideModuleCard(card, actorId)) {
+    throw new Error("Card is not ready for this client decision");
+  }
+
+  const cleanDecision = cleanText(decision);
+  const cleanNote = cleanText(note);
+
+  if (!Object.values(CLIENT_DECISIONS).includes(cleanDecision)) {
+    throw new Error("Client decision is invalid");
+  }
+
+  if (
+    cleanDecision === CLIENT_DECISIONS.REQUEST_REVISION &&
+    !cleanNote
+  ) {
+    throw new Error("Revision request note is required");
+  }
+
+  const approved = cleanDecision === CLIENT_DECISIONS.APPROVE;
+  const nextStatus = approved
+    ? MODULE_STATUS.APPROVED
+    : MODULE_STATUS.REVISION_REQUESTED;
+  const sequence = String(nextNumber).padStart(3, "0");
+  const timestamp = now.toISOString();
+  const decidedCard = {
+    ...card,
+    progress: approved ? 100 : card.progress,
+    qcStatus: approved ? QC_STATUS.PASSED : QC_STATUS.BLOCKED,
+    revisionCount: approved ? card.revisionCount : card.revisionCount + 1,
+    status: nextStatus,
+    updatedAt: timestamp,
+  };
+  const activityType = approved
+    ? ACTIVITY_TYPES.APPROVED
+    : ACTIVITY_TYPES.REVISION_REQUESTED;
+  const activity = {
+    id: `event-client-decision-local-${sequence}`,
+    cardId: card.id,
+    actorId,
+    type: activityType,
+    fromStatus: MODULE_STATUS.CLIENT_REVIEW,
+    toStatus: nextStatus,
+    message: approved
+      ? `Client approved ${card.title}.`
+      : `Client requested a revision for ${card.title}.`,
+    createdAt: timestamp,
+  };
+  const comment = cleanNote
+    ? {
+        id: `comment-client-decision-local-${sequence}`,
+        cardId: card.id,
+        authorId: actorId,
+        visibility: "client",
+        body: cleanNote,
+        createdAt: timestamp,
+      }
+    : null;
+
+  return { activity, card: decidedCard, comment };
+}
+
+export function canClientDecideModuleCard(card, actorId) {
+  return Boolean(
+    card &&
+      card.clientId === actorId &&
+      card.status === MODULE_STATUS.CLIENT_REVIEW,
+  );
 }
 
 function cleanText(value) {
