@@ -10,12 +10,14 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
+import { ActivityReviewPanel } from "./cards/ActivityReviewPanel.jsx";
 import { AdminCreateModuleCardPanel } from "./cards/AdminCreateModuleCardPanel.jsx";
 import { AdminReviewModuleCardPanel } from "./cards/AdminReviewModuleCardPanel.jsx";
 import { ClientDecisionModuleCardPanel } from "./cards/ClientDecisionModuleCardPanel.jsx";
 import { useModuleCardStore } from "./cards/ModuleCardStoreContext.jsx";
 import { WorkerSubmitModuleCardPanel } from "./cards/WorkerSubmitModuleCardPanel.jsx";
 import { WorkerUpdateModuleCardPanel } from "./cards/WorkerUpdateModuleCardPanel.jsx";
+import { createActivityReview } from "./cards/module-card-activity-review.mjs";
 import { mvpSeed } from "./data/mvp-seed.mjs";
 import {
   LIFECYCLE_STEPS,
@@ -148,14 +150,14 @@ export function OverviewScreen() {
 
   return (
     <section className="page-stack">
-      <p className="eyebrow">Round 13 persistence</p>
+      <p className="eyebrow">Round 14 audit trail</p>
       <h1>Local ModuleCard state powers role work.</h1>
       <p className="lead">
         Seed users can sign in locally, view role-filtered ModuleCards, and
         run admin create, worker progress, worker submit, and admin client
         review send, plus client approve or revision decisions in the current
         app session. ModuleCard changes now survive refresh through
-        localStorage.
+        localStorage, with role-scoped activity review.
       </p>
 
       <div className="action-row">
@@ -169,7 +171,7 @@ export function OverviewScreen() {
         ) : null}
       </div>
 
-      <StatusGrid ariaLabel="Round 13 checkpoints">
+      <StatusGrid ariaLabel="Round 14 checkpoints">
         <StatusCard
           title="ModuleCards"
           value={String(moduleCards.length)}
@@ -315,11 +317,19 @@ export function RequireRole({ children, role }) {
 
 export function RoleWorkspaceScreen({ role }) {
   const { currentUser } = useSession();
-  const { createAssignedModuleCard, moduleCards } = useModuleCardStore();
+  const { activities, createAssignedModuleCard, moduleCards } =
+    useModuleCardStore();
   const notes = roleNotes[role] ?? [];
   const visibleCards = sortCardsByDueDate(
     getCardsForRole(moduleCards, role, currentUser?.id),
   );
+  const activityReview = createActivityReview({
+    activities,
+    cards: moduleCards,
+    role,
+    userId: currentUser?.id,
+    users: mvpSeed.users,
+  });
   const workers = useMemo(
     () => mvpSeed.users.filter((user) => user.role === ROLES.WORKER),
     [],
@@ -356,7 +366,14 @@ export function RoleWorkspaceScreen({ role }) {
           value={String(countAvailableActions(visibleCards, role))}
           meta="Based on status transitions"
         />
+        <StatusCard
+          title="Audit events"
+          value={String(activityReview.total)}
+          meta="Role-visible activity"
+        />
       </StatusGrid>
+
+      <ActivityReviewPanel review={activityReview} role={role} />
 
       {role === ROLES.ADMIN ? (
         <AdminCreateModuleCardPanel
