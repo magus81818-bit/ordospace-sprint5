@@ -56,16 +56,25 @@ Run the local checks after structural, routing, or dependency changes:
 ```powershell
 npm run build
 npm run check:js
+npm run static:validate-lifecycle
+npm run static:validate-components
 npm run smoke
 git diff --check
 ```
 
 `npm run smoke` opens the app in a real browser and also runs `window.ORDO_QA.run()`.
+The two `static:validate-*` checks run the lifecycle service and the UI component factories in a Node vm without a browser.
 
 ## Maintenance Rules
 
 - Keep user-facing copy, CTA labels, logo text, and route behavior stable unless explicitly requested.
-- Add new behavior in the smallest responsible layer: `screens/` for screen renderers, `ui/` for repeated view fragments, `repos/` for read/query helpers, `services/` for session or role behavior, and `data/` for static sample data.
+- Add new behavior in the smallest responsible layer: `screens/` for screen renderers, `ui/components/` for shared HTML factories (`window.ORDO_UI_COMPONENTS`), `ui/` for remaining view fragments, `repos/` for read/query helpers, `services/` for session/lifecycle behavior, and `data/` for static sample data.
+- ModuleCard mutations go through `app/services/module-card-lifecycle.service.js` only; UI factories must not mutate cards or bind events.
 - Keep generated files reproducible through `npm run build`.
 - Do not add runtime Tailwind CDN or unpinned Lucide CDN references.
 - Treat `HARNESS_ENGINEERING_REPORT.md` as unrelated unless a later task explicitly asks for it.
+
+## Componentization Follow-Up
+
+- `CLAUDE_COMPONENTIZATION_HANDOFF.md` is the handoff document for Claude Code, another Codex account, or a future agent.
+- `COMPONENTIZATION_REFACTOR_PLAN.md` is the implementation blueprint for splitting the existing static UI into component-sized units without replacing the public ORDOSPACE UI.

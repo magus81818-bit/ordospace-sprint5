@@ -595,7 +595,7 @@ function adminProjects(){const live=adminProjectCards('proj-001');const prog=adm
 function adminProjectStatusLabel(p){const remain=adminRemainingDays(p);if(p.tone==='crit'||remain<0)return '위험';if(p.tone==='warn')return '주의';if(p.tone==='ok')return '완료';return '진행';}
 function adminProjectSummaryRows(){return adminProjects().slice(0,3);}
 function adminActionCard(title,count,sub,tone,icon,href){return '<a href="'+moduleEsc(href||'#admin-cards')+'" class="action-card group relative bg-white border border-bd-default rounded-xl pl-5 pr-4 py-4 hover:border-bd-emphasis transition shadow-subtle block ordo-c-action-card"><span class="bar-l '+moduleDot(tone)+'"></span><div class="flex items-center gap-2 mb-2">'+adminBadge(title,tone)+'<span class="text-[12px] text-tx-tertiary">즉시 조치</span></div><div class="flex items-end justify-between gap-3"><div><p class="text-[24px] font-semibold tabular">'+moduleEsc(count)+'<span class="text-[13px] text-tx-secondary font-medium ml-0.5">건</span></p><p class="text-[12px] text-tx-secondary mt-1 leading-relaxed">'+moduleEsc(sub)+'</p></div><i data-lucide="'+moduleEsc(icon||'chevron-right')+'" class="w-4 h-4 text-tx-tertiary group-hover:text-tx-primary"></i></div></a>';}
-function renderAdminHome(){const cards=moduleCards(),todayMs=adminDateTime(adminTodayText());const open=function(c){return !['done','approved'].includes(c.status);};const overdue=cards.filter(function(c){return c.dueDate&&adminDateTime(c.dueDate)<todayMs&&open(c);});const reviewBacklog=cards.filter(function(c){return c.status==='review'&&adminHoursSince(c.reviewRequestedAt||c.startedAt||c.createdAt)>=48;});const review3d=cards.filter(function(c){return c.status==='review'&&adminHoursSince(c.reviewRequestedAt||c.startedAt||c.createdAt)>=72;});const mhRows=cards.map(function(c){const cap=adminMhCap(c.mhEstimate),actual=adminMhActual(c.mhActual);return {card:c,cap:cap,actual:actual,ratio:cap?actual/cap:0};});const mhActual=mhRows.reduce(function(s,r){return s+r.actual;},0);const mhCap=mhRows.reduce(function(s,r){return s+r.cap;},0);const overburn=mhRows.filter(function(r){return r.cap&&r.ratio>1.5;}).map(function(r){return r.card;});const byProject={};cards.forEach(function(c){if(!c.projectId)return;byProject[c.projectId]=byProject[c.projectId]||[];byProject[c.projectId].push(c);});const activeProjects=Object.keys(byProject).filter(function(id){return byProject[id].some(open);}).length;setHtml('adminHomeKpis',moduleMetric('마감 초과',overdue.length+'건','dueDate < 기준일 · 완료/승인 제외',overdue.length?'text-st-critfg':'')+moduleMetric('리뷰 적체',reviewBacklog.length+'건','review 상태 48h+ 경과',reviewBacklog.length?'text-st-warnfg':'')+moduleMetric('MH 소진율',safePct(mhActual,mhCap)+'%','Σ 실제 MH / Σ estimate 상한')+moduleMetric('진행 프로젝트',activeProjects+'건','ModuleCard가 남아 있는 프로젝트'));const today=document.getElementById('adminHomeToday');if(today)today.textContent=adminTodayText()+' 기준';const actions=[];if(overdue.length)actions.push(adminActionCard('마감 초과',overdue.length,overdue[0].spec+' · '+overdue[0].module+' 포함', 'crit','alarm-clock','#admin-cards'));if(overburn.length)actions.push(adminActionCard('MH 150% 초과',overburn.length,overburn[0].spec+' · '+overburn[0].module+' 포함', 'crit','gauge','#admin-cards'));if(review3d.length)actions.push(adminActionCard('리뷰 3일+ 적체',review3d.length,review3d[0].spec+' · '+review3d[0].module+' 리뷰 대기', 'warn','message-square-warning','#admin-cards'));setHtml('adminHomeActions',actions.slice(0,3).join('')||'<div class="lg:col-span-3 rounded-xl border border-dashed border-bd-default bg-bg-secondary p-6 text-[13px] font-semibold text-st-okfg">즉시 조치가 필요한 ModuleCard가 없습니다.</div>');setHtml('adminHomeProjectRows',adminProjectSummaryRows().map(function(p){const prog=adminProjectProgress(p),remain=adminRemainingDays(p),tone=remain<0?'crit':p.tone;return '<tr data-admin-home-project="'+moduleEsc(p.id)+'" class="hover:bg-bg-secondary cursor-pointer"><td class="px-4 py-3"><div class="font-semibold text-tx-primary">'+moduleEsc(p.name)+'</div><div class="text-[11px] text-tx-tertiary mt-0.5">'+moduleEsc(p.pm)+' · '+moduleEsc(p.client)+'</div></td><td class="px-4 py-3 text-tx-secondary">'+moduleEsc(p.step)+'</td><td class="px-4 py-3"><div class="flex items-center gap-2"><div class="progress-track ordo-c-progress-track flex-1" style="height:6px;"><div class="progress-fill" style="width:'+prog.pct+'%"></div></div><span class="text-[12px] tabular font-semibold w-10 text-right">'+prog.pct+'%</span></div></td><td class="px-4 py-3 text-right tabular font-semibold '+(remain<0?'text-st-critfg':'text-tx-primary')+'">'+(remain<0?'D+'+Math.abs(remain):'D-'+remain)+'</td><td class="px-4 py-3">'+adminBadge(adminProjectStatusLabel(p),tone)+'</td></tr>';}).join(''));document.querySelectorAll('[data-admin-home-project]').forEach(function(row){row.onclick=function(){location.hash='#admin-projects?projectId='+encodeURIComponent(row.getAttribute('data-admin-home-project'));if(typeof navigate==='function')navigate(location.hash);};});const people=Object.entries(ORDO_MODULE_PEOPLE).filter(function(x){return x[0]!=='unassigned';}).slice(0,3);setHtml('adminHomeResourceRows',people.map(function(entry){const id=entry[0],p=entry[1],mine=cards.filter(function(c){return c.assignedTo===id;}),progress=mine.filter(function(c){return ['in_progress','review','revision'].includes(c.status);}).length,pending=mine.filter(function(c){return c.status==='pending';}).length,weekly=mine.reduce(function(sum,c){return sum+(c.workLogs||[]).reduce(function(s,l){return s+adminMhActual(l.hours||l.text);},0);},0)||mine.reduce(function(sum,c){return sum+adminMhActual(c.mhActual);},0);return '<button type="button" data-admin-home-worker="'+moduleEsc(id)+'" class="w-full px-4 lg:px-5 py-4 text-left hover:bg-bg-secondary"><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-full bg-bg-tertiary border border-bd-default flex items-center justify-center text-[12px] font-semibold shrink-0">'+moduleEsc(p.name.slice(0,1))+'</div><div class="min-w-0"><div class="text-[13px] font-semibold truncate">'+moduleEsc(p.name)+'</div><div class="text-[11px] text-tx-tertiary truncate">'+moduleEsc(p.role)+'</div></div></div><div class="grid grid-cols-3 gap-3 text-right text-[12px] shrink-0"><span><b class="tabular">'+progress+'</b><em class="block not-italic text-[10px] text-tx-tertiary">진행</em></span><span><b class="tabular">'+pending+'</b><em class="block not-italic text-[10px] text-tx-tertiary">대기</em></span><span><b class="tabular">'+weekly+'</b><em class="block not-italic text-[10px] text-tx-tertiary">MH</em></span></div></div></button>';}).join(''));document.querySelectorAll('[data-admin-home-worker]').forEach(function(btn){btn.onclick=function(){location.hash='#admin-team?worker='+encodeURIComponent(btn.getAttribute('data-admin-home-worker'));if(typeof navigate==='function')navigate(location.hash);};});if(window.refreshIcons)window.refreshIcons();else if(window.lucide)window.lucide.createIcons();}
+function renderAdminHome(){const cards=moduleCards(),todayMs=adminDateTime(adminTodayText());const open=function(c){return !['done','approved'].includes(c.status);};const overdue=cards.filter(function(c){return c.dueDate&&adminDateTime(c.dueDate)<todayMs&&open(c);});const reviewBacklog=cards.filter(function(c){return c.status==='review'&&adminHoursSince(c.reviewRequestedAt||c.startedAt||c.createdAt)>=48;});const review3d=cards.filter(function(c){return c.status==='review'&&adminHoursSince(c.reviewRequestedAt||c.startedAt||c.createdAt)>=72;});const mhRows=cards.map(function(c){const cap=adminMhCap(c.mhEstimate),actual=adminMhActual(c.mhActual);return {card:c,cap:cap,actual:actual,ratio:cap?actual/cap:0};});const mhActual=mhRows.reduce(function(s,r){return s+r.actual;},0);const mhCap=mhRows.reduce(function(s,r){return s+r.cap;},0);const overburn=mhRows.filter(function(r){return r.cap&&r.ratio>1.5;}).map(function(r){return r.card;});const byProject={};cards.forEach(function(c){if(!c.projectId)return;byProject[c.projectId]=byProject[c.projectId]||[];byProject[c.projectId].push(c);});const activeProjects=Object.keys(byProject).filter(function(id){return byProject[id].some(open);}).length;setHtml('adminHomeKpis',moduleMetric('마감 초과',overdue.length+'건','dueDate < 기준일 · 완료/승인 제외',overdue.length?'text-st-critfg':'')+moduleMetric('리뷰 적체',reviewBacklog.length+'건','review 상태 48h+ 경과',reviewBacklog.length?'text-st-warnfg':'')+moduleMetric('MH 소진율',safePct(mhActual,mhCap)+'%','Σ 실제 MH / Σ estimate 상한')+moduleMetric('진행 프로젝트',activeProjects+'건','ModuleCard가 남아 있는 프로젝트'));const today=document.getElementById('adminHomeToday');if(today)today.textContent=adminTodayText()+' 기준';const actions=[];if(overdue.length)actions.push(adminActionCard('마감 초과',overdue.length,overdue[0].spec+' · '+overdue[0].module+' 포함', 'crit','alarm-clock','#admin-cards?filter=overdue'));if(overburn.length)actions.push(adminActionCard('MH 150% 초과',overburn.length,overburn[0].spec+' · '+overburn[0].module+' 포함', 'crit','gauge','#admin-cards'));if(review3d.length)actions.push(adminActionCard('리뷰 3일+ 적체',review3d.length,review3d[0].spec+' · '+review3d[0].module+' 리뷰 대기', 'warn','message-square-warning','#admin-cards?filter=review'));setHtml('adminHomeActions',actions.slice(0,3).join('')||'<div class="lg:col-span-3 rounded-xl border border-dashed border-bd-default bg-bg-secondary p-6 text-[13px] font-semibold text-st-okfg">즉시 조치가 필요한 ModuleCard가 없습니다.</div>');setHtml('adminHomeProjectRows',adminProjectSummaryRows().map(function(p){const prog=adminProjectProgress(p),remain=adminRemainingDays(p),tone=remain<0?'crit':p.tone;return '<tr data-admin-home-project="'+moduleEsc(p.id)+'" class="hover:bg-bg-secondary cursor-pointer"><td class="px-4 py-3"><div class="font-semibold text-tx-primary">'+moduleEsc(p.name)+'</div><div class="text-[11px] text-tx-tertiary mt-0.5">'+moduleEsc(p.pm)+' · '+moduleEsc(p.client)+'</div></td><td class="px-4 py-3 text-tx-secondary">'+moduleEsc(p.step)+'</td><td class="px-4 py-3"><div class="flex items-center gap-2"><div class="progress-track ordo-c-progress-track flex-1" style="height:6px;"><div class="progress-fill" style="width:'+prog.pct+'%"></div></div><span class="text-[12px] tabular font-semibold w-10 text-right">'+prog.pct+'%</span></div></td><td class="px-4 py-3 text-right tabular font-semibold '+(remain<0?'text-st-critfg':'text-tx-primary')+'">'+(remain<0?'D+'+Math.abs(remain):'D-'+remain)+'</td><td class="px-4 py-3">'+adminBadge(adminProjectStatusLabel(p),tone)+'</td></tr>';}).join(''));document.querySelectorAll('[data-admin-home-project]').forEach(function(row){row.onclick=function(){location.hash='#admin-projects?projectId='+encodeURIComponent(row.getAttribute('data-admin-home-project'));if(typeof navigate==='function')navigate(location.hash);};});const people=Object.entries(ORDO_MODULE_PEOPLE).filter(function(x){return x[0]!=='unassigned';}).slice(0,3);setHtml('adminHomeResourceRows',people.map(function(entry){const id=entry[0],p=entry[1],mine=cards.filter(function(c){return c.assignedTo===id;}),progress=mine.filter(function(c){return ['in_progress','review','revision'].includes(c.status);}).length,pending=mine.filter(function(c){return c.status==='pending';}).length,weekly=mine.reduce(function(sum,c){return sum+(c.workLogs||[]).reduce(function(s,l){return s+adminMhActual(l.hours||l.text);},0);},0)||mine.reduce(function(sum,c){return sum+adminMhActual(c.mhActual);},0);return '<button type="button" data-admin-home-worker="'+moduleEsc(id)+'" class="w-full px-4 lg:px-5 py-4 text-left hover:bg-bg-secondary"><div class="flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-full bg-bg-tertiary border border-bd-default flex items-center justify-center text-[12px] font-semibold shrink-0">'+moduleEsc(p.name.slice(0,1))+'</div><div class="min-w-0"><div class="text-[13px] font-semibold truncate">'+moduleEsc(p.name)+'</div><div class="text-[11px] text-tx-tertiary truncate">'+moduleEsc(p.role)+'</div></div></div><div class="grid grid-cols-3 gap-3 text-right text-[12px] shrink-0"><span><b class="tabular">'+progress+'</b><em class="block not-italic text-[10px] text-tx-tertiary">진행</em></span><span><b class="tabular">'+pending+'</b><em class="block not-italic text-[10px] text-tx-tertiary">대기</em></span><span><b class="tabular">'+weekly+'</b><em class="block not-italic text-[10px] text-tx-tertiary">MH</em></span></div></div></button>';}).join(''));document.querySelectorAll('[data-admin-home-worker]').forEach(function(btn){btn.onclick=function(){location.hash='#admin-team?worker='+encodeURIComponent(btn.getAttribute('data-admin-home-worker'));if(typeof navigate==='function')navigate(location.hash);};});if(window.refreshIcons)window.refreshIcons();else if(window.lucide)window.lucide.createIcons();}
 function adminProjectCardHtml(p){const prog=adminProjectProgress(p),remain=adminRemainingDays(p),tone=remain<0?'crit':p.tone;return '<button type="button" data-admin-project-card="'+moduleEsc(p.id)+'" class="w-full text-left bg-white border '+(p.id===_adminProjectSelectedId?'border-brand-primary':'border-bd-default')+' rounded-xl p-4 shadow-subtle hover:border-bd-emphasis transition"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><h3 class="text-[14px] font-semibold leading-snug truncate">'+moduleEsc(p.name)+'</h3><p class="text-[11px] text-tx-tertiary mt-1 truncate">'+moduleEsc(p.pm)+' · '+moduleEsc(p.client)+'</p></div>'+adminBadge(adminProjectStatusLabel(p),tone)+'</div><p class="text-[12px] text-tx-secondary mt-3 leading-relaxed">'+moduleEsc(p.summary)+'</p><div class="mt-4">'+progressTrackHtml('Module 진행률',prog.approved,prog.total,'approved / total 기준')+'</div><div class="mt-3 flex items-center justify-between text-[11px] text-tx-tertiary"><span>'+moduleEsc(p.step)+'</span><span class="tabular '+(remain<0?'text-st-critfg font-semibold':'')+'">'+(remain<0?'D+'+Math.abs(remain):'D-'+remain)+'</span></div></button>';}
 function renderAdminProjects(){const projects=adminProjects();const requested=new URLSearchParams((location.hash.split('?')[1]||'')).get('projectId');if(requested&&projects.some(function(p){return p.id===requested;}))_adminProjectSelectedId=requested;document.querySelectorAll('[data-admin-project-view]').forEach(function(btn){const active=btn.getAttribute('data-admin-project-view')===_adminProjectView;btn.classList.toggle('bg-white',active);btn.classList.toggle('shadow-subtle',active);btn.classList.toggle('text-tx-secondary',!active);btn.onclick=function(){_adminProjectView=btn.getAttribute('data-admin-project-view');renderAdminProjects();};});document.getElementById('adminProjectBoardView')?.classList.toggle('hidden',_adminProjectView!=='board');document.getElementById('adminProjectTableView')?.classList.toggle('hidden',_adminProjectView!=='table');const columns=[['proposal','제안','pend'],['contract','계약','warn'],['execution','실행','pend'],['qa','검수','ok'],['closed','종료','default']];setHtml('adminProjectBoard',columns.map(function(col){const list=projects.filter(function(p){return p.stage===col[0];});return '<section class="bg-bg-tertiary/60 border border-bd-default rounded-xl p-3"><div class="flex items-center justify-between mb-3 px-1"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full '+moduleDot(col[2])+'"></span><h2 class="text-[13px] font-semibold">'+moduleEsc(col[1])+'</h2><span class="text-[11px] text-tx-tertiary tabular">('+list.length+')</span></div></div><div class="space-y-2">'+(list.map(adminProjectCardHtml).join('')||'<div class="rounded-lg border border-dashed border-bd-default bg-white/60 p-4 text-[12px] text-tx-tertiary">해당 단계 프로젝트 없음</div>')+'</div></section>';}).join(''));setHtml('adminProjectTableBody',projects.map(function(p){const prog=adminProjectProgress(p),remain=adminRemainingDays(p),tone=remain<0?'crit':p.tone;return '<tr data-admin-project-row="'+moduleEsc(p.id)+'" class="hover:bg-bg-secondary cursor-pointer"><td class="px-4 py-3"><div class="font-semibold">'+moduleEsc(p.name)+'</div><div class="text-[11px] text-tx-tertiary mt-0.5">'+moduleEsc(p.client)+'</div></td><td class="px-4 py-3 text-tx-secondary">'+moduleEsc(p.pm)+'</td><td class="px-4 py-3 text-tx-secondary">'+moduleEsc(p.step)+'</td><td class="px-4 py-3"><div class="flex items-center gap-2"><div class="progress-track ordo-c-progress-track flex-1" style="height:6px;"><div class="progress-fill" style="width:'+prog.pct+'%"></div></div><span class="text-[12px] font-semibold tabular w-10 text-right">'+prog.pct+'%</span></div></td><td class="px-4 py-3 text-right tabular font-semibold '+(remain<0?'text-st-critfg':'')+'">'+(remain<0?'D+'+Math.abs(remain):'D-'+remain)+'</td><td class="px-4 py-3">'+adminBadge(adminProjectStatusLabel(p),tone)+'</td><td class="px-4 py-3 text-tx-secondary">'+moduleEsc(p.gate)+'</td><td class="px-4 py-3 text-right tabular">'+moduleEsc(p.contractMh)+'</td></tr>';}).join(''));document.querySelectorAll('[data-admin-project-card], [data-admin-project-row]').forEach(function(el){el.onclick=function(){_adminProjectSelectedId=el.getAttribute('data-admin-project-card')||el.getAttribute('data-admin-project-row');_adminProjectDetailTab='timeline';renderAdminProjects();document.getElementById('adminProjectDetail')?.scrollIntoView({block:'nearest'});};});renderAdminProjectDetail(projects.find(function(p){return p.id===_adminProjectSelectedId;})||projects[0]);if(window.refreshIcons)window.refreshIcons();else if(window.lucide)window.lucide.createIcons();}
 function adminProjectTimelineHtml(p){if(p.id!=='proj-001')return '<div class="rounded-xl border border-dashed border-bd-default bg-bg-secondary p-6 text-[13px] text-tx-secondary">샘플 프로젝트입니다. 상세 ModuleCard는 proj-001 기준 화면에서 확인합니다.</div>';const cards=adminProjectCards(p.id).slice().sort(function(a,b){return (Number(a.step||0)-Number(b.step||0))||(dateRank(a.createdAt)-dateRank(b.createdAt));});const steps=[...new Set(cards.map(function(c){return c.step||3;}))];const design=cards.filter(function(c){return c.chain==='design';});const gatePassed=design.length&&design.every(function(c){return c.status==='approved';});return steps.map(function(step){const group=cards.filter(function(c){return (c.step||3)===step;});return '<section><div class="flex items-center gap-3 mb-3"><span class="text-[13px] font-semibold text-tx-primary whitespace-nowrap">Step '+moduleEsc(step)+': '+moduleEsc(ORDO_STEP_LABELS[step]||'제작')+'</span><span class="h-px bg-bd-default flex-1"></span></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-3">'+group.map(moduleCard).join('')+'</div><div class="flex items-center gap-3 mt-5"><span class="h-px bg-bd-default flex-1"></span><span class="text-[12px] font-semibold text-tx-secondary whitespace-nowrap">Gate 2: Design Lock</span><span class="text-[12px] font-semibold '+(gatePassed?'text-st-okfg':'text-st-warnfg')+'">'+(gatePassed?'통과':'미통과')+'</span><span class="h-px bg-bd-default flex-1"></span></div></section>';}).join('');}
@@ -615,6 +615,15 @@ let _adminCardProjectFilter = 'all';
 let _adminCardWorkerFilter = 'all';
 let _adminCardChainFilter = 'all';
 let _adminSelectedCardId = null;
+let _adminCardRouteKey = '';
+const ADMIN_CARD_FILTER_IDS = ['all','review','overdue','in_progress','pending','done'];
+// Apply #admin-cards?filter= deep links once per hash change (same pattern as worker cards).
+function syncAdminCardRouteState(){
+  if (_adminCardRouteKey === location.hash) return;
+  const f = routeParams().get('filter');
+  if (f && ADMIN_CARD_FILTER_IDS.includes(f)) _adminCardFilter = f;
+  _adminCardRouteKey = location.hash;
+}
 function adminCardIsOpen(c){return !['done','approved'].includes(c.status);}
 function adminCardIsOverdue(c){return c.dueDate&&adminDateTime(c.dueDate)<adminDateTime(adminTodayText())&&adminCardIsOpen(c);}
 function adminCardStatusFilters(cards){return [
@@ -629,69 +638,59 @@ function adminFilterCards(cards){return adminSortCards(cards.filter(function(c){
 function adminSortCards(cards){return cards.slice().sort(function(a,b){return (adminDateTime(a.dueDate||'2999-12-31')-adminDateTime(b.dueDate||'2999-12-31'))||(dateRank(b.createdAt)-dateRank(a.createdAt));});}
 function adminFilterPillHtml(item){const active=item.id===_adminCardFilter,tone=item.tone==='crit'?'crit':(item.tone==='warn'?'warn':(item.tone==='ok'?'ok':'default'));const activeCls=active?'bg-brand-primary text-white border-brand-primary':(tone==='crit'?'bg-st-critbg text-st-critfg border-st-critbd':tone==='warn'?'bg-st-warnbg text-st-warnfg border-st-warnbd':tone==='ok'?'bg-st-okbg text-st-okfg border-st-okbd':'bg-white text-tx-secondary border-bd-default');return '<button type="button" data-admin-card-filter="'+item.id+'" class="h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 '+activeCls+'">'+moduleEsc(item.label)+'<span class="tabular">'+item.count+'</span></button>';}
 function adminSelectOptionsHtml(type,cards){if(type==='project'){const ids=[...new Set(cards.map(function(c){return c.projectId;}).filter(Boolean))];return '<option value="all">프로젝트: 전체</option>'+ids.map(function(id){const p=adminProjects().find(function(x){return x.id===id;});return '<option value="'+moduleEsc(id)+'">'+moduleEsc(p?p.name:id)+'</option>';}).join('');}if(type==='worker'){const people=Object.entries(ORDO_MODULE_PEOPLE).filter(function(x){return x[0]!=='unassigned';});return '<option value="all">Worker: 전체</option><option value="unassigned">미배정</option>'+people.map(function(entry){return '<option value="'+moduleEsc(entry[0])+'">'+moduleEsc(entry[1].name)+'</option>';}).join('');}return '<option value="all">Chain: 전체</option>'+['design','dev','ops'].map(function(chain){return '<option value="'+chain+'">'+moduleEsc(ORDO_CHAIN_LABELS[chain]||chain)+'</option>';}).join('');}
-function adminCardListItemHtml(c,selected){const t=adminCardIsOverdue(c)?'crit':moduleTone(c),p=ORDO_MODULE_PEOPLE[c.assignedTo||'unassigned']||ORDO_MODULE_PEOPLE.unassigned,q=c.qcChecklist||[],pass=q.filter(function(x){return x.passed;}).length,d=moduleDays(c.dueDate),due=d==null?'D-?':(d<0?'D+'+Math.abs(d):'D-'+d);return '<button type="button" data-admin-card-id="'+moduleEsc(c.id)+'" class="w-full text-left ordo-c-module-card action-card group relative border '+(selected?'border-brand-primary bg-bg-secondary':'border-bd-default bg-white')+' rounded-xl pl-5 pr-4 py-4 hover:border-bd-emphasis shadow-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"><span class="bar-l '+moduleDot(t)+'"></span><div class="flex items-center gap-2 mb-1 flex-wrap">'+statusBadgeHtml(c.status,t)+'<span class="text-[12px] text-tx-tertiary truncate">'+moduleEsc(c.spec)+' · '+moduleEsc(c.gateRef||'-')+'</span></div><h3 class="text-[14px] text-tx-primary font-semibold leading-snug">'+moduleEsc(c.module)+'</h3><div class="flex items-center justify-between gap-2 mt-2 text-[12px] text-tx-secondary"><span class="truncate">'+moduleEsc(p.name)+' · MH '+moduleEsc(c.mhActual)+'/'+moduleEsc(c.mhEstimate)+' · '+moduleEsc(due)+'</span><span class="text-tx-tertiary whitespace-nowrap">QC '+pass+'/'+q.length+' · 📎'+((c.attachments||[]).length)+' · 💬'+((c.comments||[]).length)+'</span></div></button>';}
+function adminCardListItemHtml(c,selected){
+  // Screen logic keeps the overdue-tone decision; markup comes from the shared factory.
+  return window.ORDO_UI_COMPONENTS.ModuleCardListItem(c, {
+    tone: adminCardIsOverdue(c) ? 'crit' : moduleTone(c),
+    dataAttr: 'data-admin-card-id',
+    selected: selected,
+    metaParts: [c.spec, c.gateRef || '-'],
+    truncateFooterLeft: true
+  });
+}
 
 function adminCardEmptyDetailHtml(){
-  return '<div class="h-full min-h-[520px] flex items-center justify-center rounded-xl border border-dashed border-bd-default bg-bg-secondary text-[13px] font-semibold text-tx-secondary">표시할 ModuleCard가 없습니다.</div>';
+  return window.ORDO_UI_COMPONENTS.EmptyState('표시할 ModuleCard가 없습니다.', { variant: 'detail-lg' });
 }
 
 function adminCardQcItemsHtml(c){
-  return (c.qcChecklist || []).map(function(item){
-    return `<li class="flex items-center justify-between gap-3 py-2 text-[13px]"><span>${moduleEsc(item.label)}</span><span class="text-[11px] font-semibold ${item.passed ? 'text-st-okfg' : 'text-st-critfg'}">${item.passed ? '체크' : '미체크'}</span></li>`;
-  }).join('') || '<li class="py-2 text-[13px] text-tx-tertiary">등록된 QC 체크리스트가 없습니다.</li>';
+  return window.ORDO_UI_COMPONENTS.QcList(c.qcChecklist);
 }
 
 function adminCardWorkLogItemsHtml(c){
-  return (c.workLogs || []).map(function(log){
-    const text = log.text || ((log.hours || 0) + 'h 기록');
-    return `<li class="py-2 text-[13px]"><div class="text-[11px] text-tx-tertiary">${moduleEsc(displayDate(log.date))}</div><div class="text-tx-secondary mt-0.5">${moduleEsc(text)}</div></li>`;
-  }).join('') || '<li class="py-2 text-[13px] text-tx-tertiary">작업 기록이 없습니다.</li>';
+  return window.ORDO_UI_COMPONENTS.WorkLogList(c.workLogs);
 }
 
 function adminCardAttachmentItemsHtml(c){
-  return (c.attachments || []).map(function(a){
-    return `<a href="${moduleEsc(a.url || '#')}" class="flex items-center justify-between gap-3 py-2 text-[13px] hover:text-brand-primary"><span>📎 ${moduleEsc(a.name)}</span><span class="text-[11px] text-tx-tertiary">${moduleEsc(a.date || '-')}</span></a>`;
-  }).join('') || '<div class="py-2 text-[13px] text-tx-tertiary">첨부 산출물이 없습니다.</div>';
+  return window.ORDO_UI_COMPONENTS.AttachmentList(c.attachments);
 }
 
 function adminCardCommentItemsHtml(c){
-  return (c.comments || []).slice().sort(function(a,b){
-    return dateRank(a.date) - dateRank(b.date);
-  }).map(function(cm){
-    return `<article class="py-3"><div class="flex items-center justify-between gap-3 text-[11px] text-tx-tertiary"><span>${moduleEsc(cm.author || cm.role || 'comment')}</span><span>${moduleEsc(displayDate(cm.date))}</span></div><p class="text-[13px] text-tx-secondary mt-1 leading-relaxed">${moduleEsc(cm.text)}</p></article>`;
-  }).join('') || '<div class="py-3 text-[13px] text-tx-tertiary">코멘트가 없습니다.</div>';
+  return window.ORDO_UI_COMPONENTS.CommentList(c.comments);
 }
 
 
 function adminCardHeaderHtml(c){
-  return `
-    <div class="flex items-start justify-between gap-3">
-      <div>
-        <p class="text-[11px] text-tx-tertiary">${moduleEsc(c.specCode || '-')} ? ${moduleEsc(c.gateRef || '-')}</p>
-        <h2 class="text-[20px] lg:text-[22px] font-semibold mt-1">${moduleEsc(c.module)}</h2>
-        <p class="text-[13px] text-tx-secondary mt-2">${moduleEsc(c.dial || '-')} · 마감 ${moduleEsc(c.dueDate || '-')} · MH ${moduleEsc(c.mhActual)}/${moduleEsc(c.mhEstimate)}</p>
-      </div>
-      ${statusBadgeHtml(c.status, adminCardIsOverdue(c) ? 'crit' : null)}
-    </div>
-  `;
+  // Fixes the corrupted "?" separator that used to render between specCode and gateRef.
+  return window.ORDO_UI_COMPONENTS.DetailHeader(c, {
+    topText: (c.specCode || '-') + ' · ' + (c.gateRef || '-'),
+    subText: (c.dial || '-') + ' · 마감 ' + (c.dueDate || '-') + ' · MH ' + c.mhActual + '/' + c.mhEstimate,
+    badgeHtml: statusBadgeHtml(c.status, adminCardIsOverdue(c) ? 'crit' : null)
+  });
 }
 
-function adminCardMetaTileHtml(label, value){
-  return `<div class="rounded-xl border border-bd-default bg-bg-secondary p-3"><dt class="text-[11px] text-tx-tertiary">${moduleEsc(label)}</dt><dd class="text-[13px] font-semibold mt-1">${moduleEsc(value)}</dd></div>`;
-}
+/* adminCardMetaTileHtml merged into MetaGrid (app/ui/components/detail.ui.js). */
 
 function adminCardMetaGridHtml(c, person){
   const chain = ORDO_CHAIN_LABELS[c.chain] || c.chain || '-';
-  return `
-    <dl class="grid grid-cols-2 lg:grid-cols-3 gap-3 mt-5">
-      ${adminCardMetaTileHtml('담당 Worker', person.name)}
-      ${adminCardMetaTileHtml('PM', ORDO_CLIENT_PROJECT_META.pm)}
-      ${adminCardMetaTileHtml('Chain', chain)}
-      ${adminCardMetaTileHtml('Step', 'Step ' + (c.step || '-'))}
-      ${adminCardMetaTileHtml('마감', c.dueDate || '-')}
-      ${adminCardMetaTileHtml('Gate', c.gateRef || '-')}
-    </dl>
-  `;
+  return window.ORDO_UI_COMPONENTS.MetaGrid([
+    ['담당 Worker', person.name],
+    ['PM', ORDO_CLIENT_PROJECT_META.pm],
+    ['Chain', chain],
+    ['Step', 'Step ' + (c.step || '-')],
+    ['마감', c.dueDate || '-'],
+    ['Gate', c.gateRef || '-']
+  ]);
 }
 
 function adminCardRecipeHtml(){
@@ -705,41 +704,24 @@ function adminCardRecipeHtml(){
 
 
 function adminCardSectionsHtml(qc, logs, files, comments){
-  return `
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-      <section class="rounded-xl border border-bd-default p-4">
-        <h3 class="text-[13px] font-semibold mb-2">QC 체크리스트</h3>
-        <ul class="divide-y divide-bd-default">${qc}</ul>
-      </section>
-      <section class="rounded-xl border border-bd-default p-4">
-        <h3 class="text-[13px] font-semibold mb-2">작업 기록</h3>
-        <ul class="divide-y divide-bd-default">${logs}</ul>
-      </section>
-      <section class="rounded-xl border border-bd-default p-4">
-        <h3 class="text-[13px] font-semibold mb-2">산출물</h3>
-        <div class="divide-y divide-bd-default">${files}</div>
-      </section>
-      <section class="rounded-xl border border-bd-default p-4">
-        <div class="flex items-center justify-between gap-3 mb-1">
-          <h3 class="text-[13px] font-semibold">코멘트</h3>
-          <button type="button" data-admin-card-action="comment" class="text-[12px] font-semibold text-tx-secondary hover:text-tx-primary">+ 코멘트</button>
-        </div>
-        <div class="divide-y divide-bd-default">${comments}</div>
-      </section>
-    </div>
-  `;
+  const C = window.ORDO_UI_COMPONENTS;
+  const commentAction = '<button type="button" data-admin-card-action="comment" class="text-[12px] font-semibold text-tx-secondary hover:text-tx-primary">+ 코멘트</button>';
+  return '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">'
+    + C.DetailSection('QC 체크리스트', '<ul class="divide-y divide-bd-default">' + qc + '</ul>')
+    + C.DetailSection('작업 기록', '<ul class="divide-y divide-bd-default">' + logs + '</ul>')
+    + C.DetailSection('산출물', '<div class="divide-y divide-bd-default">' + files + '</div>')
+    + C.DetailSection('코멘트', '<div class="divide-y divide-bd-default">' + comments + '</div>', { headerActionHtml: commentAction })
+    + '</div>';
 }
 
 function adminCardActionButtonsHtml(){
-  return `
-    <div class="mt-5 flex flex-wrap justify-end gap-2">
-      <button type="button" data-admin-card-action="reassign" class="h-10 px-4 rounded-lg border border-bd-default hover:bg-bg-secondary text-[13px] font-semibold inline-flex items-center gap-1.5"><i data-lucide="user-cog" class="w-4 h-4"></i>Worker 재할당</button>
-      <button type="button" data-admin-card-action="due" class="h-10 px-4 rounded-lg border border-bd-default hover:bg-bg-secondary text-[13px] font-semibold inline-flex items-center gap-1.5"><i data-lucide="calendar-clock" class="w-4 h-4"></i>마감 변경</button>
-      <button type="button" data-admin-card-action="done" class="h-10 px-4 rounded-lg border border-bd-default hover:bg-bg-secondary text-[13px] font-semibold inline-flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4"></i>완료 처리</button>
-      <button type="button" data-admin-card-action="revision" class="h-10 px-4 rounded-lg border border-st-warnbd bg-st-warnbg text-st-warnfg hover:bg-bg-secondary text-[13px] font-semibold inline-flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>수정 요청</button>
-      <button type="button" data-admin-card-action="client" class="h-10 px-4 rounded-lg bg-brand-primary text-white hover:bg-brand-hover text-[13px] font-semibold inline-flex items-center gap-1.5"><i data-lucide="send" class="w-4 h-4"></i>Client 전달</button>
-    </div>
-  `;
+  return window.ORDO_UI_COMPONENTS.ActionToolbar([
+    { attr: 'data-admin-card-action', value: 'reassign', icon: 'user-cog', label: 'Worker 재할당' },
+    { attr: 'data-admin-card-action', value: 'due', icon: 'calendar-clock', label: '마감 변경' },
+    { attr: 'data-admin-card-action', value: 'done', icon: 'check-circle-2', label: '완료 처리' },
+    { attr: 'data-admin-card-action', value: 'revision', icon: 'rotate-ccw', label: '수정 요청', variant: 'warn' },
+    { attr: 'data-admin-card-action', value: 'client', icon: 'send', label: 'Client 전달', variant: 'primary' }
+  ]);
 }
 
 function adminCardDetailHtml(c){
@@ -763,8 +745,70 @@ function adminCardDetailHtml(c){
 function adminGateReadyGroup(){const cards=moduleCards(),selected=cards.find(function(c){return c.id===_adminSelectedCardId;});const groups={};cards.forEach(function(c){if(!c.projectId||!c.gateRef)return;const key=c.projectId+'|'+c.gateRef;groups[key]=groups[key]||[];groups[key].push(c);});const keys=Object.keys(groups);const preferred=selected?[selected.projectId+'|'+selected.gateRef]:[];return preferred.concat(keys).filter(Boolean).map(function(key){const list=groups[key]||[],parts=key.split('|'),projectId=parts[0],gateRef=parts.slice(1).join('|');return {key:key,projectId:projectId,gateRef:gateRef,cards:list,approved:list.filter(function(c){return c.status==='approved';}).length,total:list.length};}).find(function(g){return g.total>0&&g.approved===g.total&&!adminIsGatePassed(g.projectId,g.gateRef);})||null;}
 function adminIsGatePassed(projectId,gateRef){const p=(window.ORDO_PROJECTS||[]).find(function(x){return x.id===projectId;});return !!(p&&p.gates&&p.gates[gateRef]&&p.gates[gateRef].status==='passed');}
 function renderAdminGateBanner(){const g=adminGateReadyGroup();if(!g){setHtml('adminGateBanner','');return;}setHtml('adminGateBanner','<article class="rounded-xl border border-st-okbd bg-st-okbg p-4 shadow-subtle flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"><div class="flex items-start gap-3"><div class="w-9 h-9 rounded-full bg-st-okfg text-white flex items-center justify-center shrink-0"><i data-lucide="check" class="w-4 h-4"></i></div><div><h2 class="text-[15px] font-semibold text-st-okfg">'+moduleEsc(g.gateRef)+' 통과 가능</h2><p class="text-[12px] text-tx-secondary mt-1">연결 카드 '+g.approved+'/'+g.total+' approved</p></div></div><button type="button" data-admin-gate-pass="'+moduleEsc(g.key)+'" class="h-10 px-4 rounded-lg bg-brand-primary text-white hover:bg-brand-hover text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"><i data-lucide="milestone" class="w-4 h-4"></i>Gate 통과 처리</button></article>');document.querySelector('[data-admin-gate-pass]')?.addEventListener('click',function(){if(!confirm(g.gateRef+' Gate를 통과 처리할까요?'))return;let project=(window.ORDO_PROJECTS||[]).find(function(p){return p.id===g.projectId;});if(!project){project={id:g.projectId,gates:{}};window.ORDO_PROJECTS.push(project);}project.gates=project.gates||{};project.gates[g.gateRef]={status:'passed',passedAt:nowDisplayText(),approved:g.approved,total:g.total};window.ORDO_TIMELINE_EVENTS=window.ORDO_TIMELINE_EVENTS||[];window.ORDO_TIMELINE_EVENTS.push({eventType:'gate.passed',time:nowDisplayText(),occurredAt:new Date().toISOString(),actor:'이매니저 PM',visibility:'public',milestoneId:'m3',target:'gate-'+g.gateRef.toLowerCase().replace(/\s+/g,'-'),title:'Gate 통과',summary:g.gateRef+' Gate가 PM에 의해 통과 처리되었습니다.',tone:'ok'});renderAdminCards();renderAdminProjects();window.ordoToast?.('Gate 통과 처리되었습니다','ok');});if(window.refreshIcons)window.refreshIcons();else if(window.lucide)window.lucide.createIcons();}
-function adminAfterCardMutation(message,tone){renderAdminCards();if(typeof renderAdminHome==='function')renderAdminHome();if(typeof renderAdminProjects==='function')renderAdminProjects();if(typeof renderDashboard==='function')renderDashboard();if(typeof renderProject==='function')renderProject();if(typeof renderApprovalsScreen==='function')renderApprovalsScreen();if(typeof renderWorkerHome==='function')renderWorkerHome();if(typeof renderWorkerCards==='function')renderWorkerCards();if(message)window.ordoToast?.(message,tone||'ok');}
-function bindAdminCardActions(card){document.querySelectorAll('[data-admin-card-action]').forEach(function(btn){btn.onclick=function(){const action=btn.getAttribute('data-admin-card-action');if(action==='comment'){const text=prompt('PM 코멘트를 입력하세요.');if(!text||!text.trim())return;card.comments=Array.isArray(card.comments)?card.comments:[];card.comments.push({role:'admin',author:ORDO_CLIENT_PROJECT_META.pm,text:text.trim(),date:nowDisplayText()});adminAfterCardMutation('코멘트가 추가되었습니다','ok');}if(action==='reassign'){const people=Object.entries(ORDO_MODULE_PEOPLE).filter(function(x){return x[0]!=='unassigned';});const input=prompt('Worker ID를 입력하세요: '+people.map(function(x){return x[0]+'('+x[1].name+')';}).join(', ')+' / unassigned');if(!input)return;const value=input.trim();let workerId=value==='unassigned'?null:value;if(workerId&&!ORDO_MODULE_PEOPLE[workerId]){const found=people.find(function(x){return x[1].name===value;});workerId=found?found[0]:null;}if(value!=='unassigned'&&!workerId){alert('일치하는 Worker가 없습니다.');return;}card.assignedTo=workerId;card.assignedBy='admin-001';adminAfterCardMutation('Worker 배정이 변경되었습니다','ok');}if(action==='due'){const next=prompt('새 마감일을 YYYY-MM-DD 형식으로 입력하세요.',card.dueDate||adminTodayText());if(!next)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(next.trim())){alert('YYYY-MM-DD 형식으로 입력하세요.');return;}card.dueDate=next.trim();adminAfterCardMutation('마감일이 변경되었습니다','ok');}if(action==='done'){card.status='done';card.completedAt=adminTodayText();adminAfterCardMutation('완료 처리되었습니다. Client 승인 필요 카드로 전환되었습니다.','ok');}if(action==='revision'){const text=prompt('수정 요청 코멘트를 입력하세요.');if(!text||!text.trim())return;card.status='revision';card.comments=Array.isArray(card.comments)?card.comments:[];card.comments.push({role:'admin',author:ORDO_CLIENT_PROJECT_META.pm,text:text.trim(),date:nowDisplayText()});adminAfterCardMutation('수정 요청으로 전환되었습니다','warn');}if(action==='client'){card.status='done';card.completedAt=adminTodayText();card.comments=Array.isArray(card.comments)?card.comments:[];card.comments.push({role:'admin',author:ORDO_CLIENT_PROJECT_META.pm,text:'Client 전달: 승인 검토 요청',date:nowDisplayText()});window.ORDO_NOTIFICATIONS=window.ORDO_NOTIFICATIONS||{};window.ORDO_NOTIFICATIONS.client=window.ORDO_NOTIFICATIONS.client||[];window.ORDO_NOTIFICATIONS.client.unshift({icon:'file-check-2',title:card.module+' 승인 요청',sub:card.spec+' · 방금 전',category:'approval_request',tone:'pend',unread:true});adminAfterCardMutation('Client에게 전달되었습니다','ok');}};});}
+/* Legacy direct-mutation adminAfterCardMutation/bindAdminCardActions removed in round 7.
+   The lifecycle-service versions below are now the only implementations. */
+
+function adminAfterCardMutation(message,tone){
+  window.ORDO_MODULE_CARD_LIFECYCLE?.persist();
+  // Re-render only the active route. Other module screens re-render on entry because
+  // the router calls renderModuleRouteScreens for every module route navigation.
+  const route = (location.hash || '').replace('#','').split('?')[0] || 'admin-cards';
+  if (typeof renderModuleRouteScreens === 'function') renderModuleRouteScreens(route);
+  if (message) window.ordoToast?.(message, tone || 'ok');
+}
+
+function bindAdminCardActions(card){
+  const lifecycle = window.ORDO_MODULE_CARD_LIFECYCLE;
+  document.querySelectorAll('[data-admin-card-action]').forEach(function(btn){
+    btn.onclick = function(){
+      const action = btn.getAttribute('data-admin-card-action');
+      try {
+        if(action==='comment'){
+          const text=prompt('PM 코멘트를 입력하세요.');
+          if(!text||!text.trim())return;
+          lifecycle?.addFreeComment(card,'admin',text.trim(),ORDO_CLIENT_PROJECT_META.pm);
+          adminAfterCardMutation('코멘트가 추가되었습니다','ok');
+        }
+        if(action==='reassign'){
+          const people=Object.entries(ORDO_MODULE_PEOPLE).filter(function(x){return x[0]!=='unassigned';});
+          const input=prompt('Worker ID를 입력하세요: '+people.map(function(x){return x[0]+'('+x[1].name+')';}).join(', ')+' / unassigned');
+          if(!input)return;
+          const value=input.trim();
+          let workerId=value==='unassigned'?null:value;
+          if(workerId&&!ORDO_MODULE_PEOPLE[workerId]){
+            const found=people.find(function(x){return x[1].name===value;});
+            workerId=found?found[0]:null;
+          }
+          if(value!=='unassigned'&&!workerId){alert('일치하는 Worker가 없습니다.');return;}
+          lifecycle?.reassign(card,workerId);
+          adminAfterCardMutation('Worker 배정이 변경되었습니다','ok');
+        }
+        if(action==='due'){
+          const next=prompt('새 마감일을 YYYY-MM-DD 형식으로 입력하세요.',card.dueDate||adminTodayText());
+          if(!next)return;
+          if(!lifecycle?.setDueDate(card,next.trim())){alert('YYYY-MM-DD 형식으로 입력하세요.');return;}
+          adminAfterCardMutation('마감일이 변경되었습니다','ok');
+        }
+        if(action==='done'){
+          lifecycle?.markDone(card);
+          adminAfterCardMutation('Client 승인 대기 카드로 전환되었습니다.','ok');
+        }
+        if(action==='revision'){
+          const text=prompt('수정 요청 코멘트를 입력하세요.');
+          if(!text||!text.trim())return;
+          lifecycle?.requestRevision(card,{role:'admin',note:text.trim()});
+          adminAfterCardMutation('수정 요청으로 전환되었습니다','warn');
+        }
+        if(action==='client'){
+          lifecycle?.sendAdminToClient(card,'Client 전달: 승인 검토 요청');
+          adminAfterCardMutation('Client에게 전달되었습니다','ok');
+        }
+      } catch(error) {
+        alert(error.message || '처리할 수 없는 상태입니다.');
+      }
+    };
+  });
+};
 
 function resolveAdminActiveCard(cards, filtered){
   const params = routeParams();
@@ -802,7 +846,7 @@ function renderAdminCardControls(cards){
 function renderAdminCardList(filtered){
   const count = document.getElementById('adminCardListCount');
   if (count) count.textContent = filtered.length + '\uAC74';
-  const empty = '<div class="p-6 text-center text-[13px] text-tx-secondary">\uC870\uAC74\uC5D0 \uB9DE\uB294 ModuleCard\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.</div>';
+  const empty = window.ORDO_UI_COMPONENTS.EmptyState('\uC870\uAC74\uC5D0 \uB9DE\uB294 ModuleCard\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.', { variant: 'inline' });
   setHtml('adminCardList', filtered.map(function(c){
     return '<div class="p-3">' + adminCardListItemHtml(c, c.id === _adminSelectedCardId) + '</div>';
   }).join('') || empty);
@@ -848,6 +892,7 @@ function bindAdminBulkCreateOpen(){
 }
 
 function renderAdminCards(){
+  syncAdminCardRouteState();
   const cards = moduleCards();
   const filtered = adminFilterCards(cards);
   const active = resolveAdminActiveCard(cards, filtered);
@@ -863,11 +908,75 @@ function renderAdminCards(){
   if (window.refreshIcons) window.refreshIcons();
   else if (window.lucide) window.lucide.createIcons();
 }
-function renderAdminBulkCreate(){setHtml('adminBulkModuleList',SAMPLE_MODULES.map(function(m,i){return '<label class="flex items-center gap-3 px-4 py-3 hover:bg-bg-secondary"><input type="checkbox" data-admin-bulk-module="'+i+'" checked class="w-4 h-4 rounded border-bd-default text-brand-primary"><span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-tx-primary truncate">'+moduleEsc(m.spec)+' · '+moduleEsc(m.module)+'</span><span class="block text-[11px] text-tx-tertiary">'+moduleEsc(m.dial)+' · '+moduleEsc(ORDO_CHAIN_LABELS[m.chain]||m.chain)+' · '+moduleEsc(m.gateRef)+'</span></span><span class="text-[12px] text-tx-secondary whitespace-nowrap">MH: '+moduleEsc(m.mhEstimate)+'</span></label>';}).join(''));const worker=document.getElementById('adminBulkWorker');if(worker)worker.innerHTML='<option value="">Worker 선택 안 함</option>'+Object.entries(ORDO_MODULE_PEOPLE).filter(function(x){return x[0]!=='unassigned';}).map(function(entry){return '<option value="'+moduleEsc(entry[0])+'">'+moduleEsc(entry[1].name)+'</option>';}).join('');document.querySelectorAll('[data-admin-bulk-module]').forEach(function(input){input.onchange=updateAdminBulkCount;});document.getElementById('adminBulkToggleAll')&&(document.getElementById('adminBulkToggleAll').onclick=function(){const boxes=[...document.querySelectorAll('[data-admin-bulk-module]')];const shouldCheck=boxes.some(function(box){return !box.checked;});boxes.forEach(function(box){box.checked=shouldCheck;});updateAdminBulkCount();});document.getElementById('adminBulkCreateSubmit')&&(document.getElementById('adminBulkCreateSubmit').onclick=submitAdminBulkCreate);updateAdminBulkCount();if(window.refreshIcons)window.refreshIcons();else if(window.lucide)window.lucide.createIcons();}
+function renderAdminBulkCreate(){
+  const C = window.ORDO_UI_COMPONENTS;
+  setHtml('adminBulkModuleList', SAMPLE_MODULES.map(function(m, i){
+    return C.CheckboxRow({
+      attr: 'data-admin-bulk-module',
+      value: i,
+      checked: true,
+      title: m.spec + ' · ' + m.module,
+      subtitle: m.dial + ' · ' + (ORDO_CHAIN_LABELS[m.chain] || m.chain) + ' · ' + m.gateRef,
+      trailing: 'MH: ' + m.mhEstimate
+    });
+  }).join(''));
+
+  const worker = document.getElementById('adminBulkWorker');
+  if (worker) worker.innerHTML = C.OptionList(
+    Object.entries(ORDO_MODULE_PEOPLE)
+      .filter(function(x){ return x[0] !== 'unassigned'; })
+      .map(function(entry){ return { value: entry[0], label: entry[1].name }; }),
+    { placeholder: 'Worker 선택 안 함' }
+  );
+
+  document.querySelectorAll('[data-admin-bulk-module]').forEach(function(input){ input.onchange = updateAdminBulkCount; });
+  const toggleAll = document.getElementById('adminBulkToggleAll');
+  if (toggleAll) toggleAll.onclick = function(){
+    const boxes = [...document.querySelectorAll('[data-admin-bulk-module]')];
+    const shouldCheck = boxes.some(function(box){ return !box.checked; });
+    boxes.forEach(function(box){ box.checked = shouldCheck; });
+    updateAdminBulkCount();
+  };
+  const submit = document.getElementById('adminBulkCreateSubmit');
+  if (submit) submit.onclick = submitAdminBulkCreate;
+  updateAdminBulkCount();
+  if (window.refreshIcons) window.refreshIcons();
+  else if (window.lucide) window.lucide.createIcons();
+}
 function updateAdminBulkCount(){const n=document.querySelectorAll('[data-admin-bulk-module]:checked').length;const btn=document.getElementById('adminBulkCreateSubmit');if(btn)btn.textContent='일괄 생성 ('+n+'건)';}
-function openAdminBulkCreate(){renderAdminBulkCreate();const sheet=document.getElementById('adminBulkCreateSheet');if(sheet){sheet.classList.remove('hidden');sheet.setAttribute('aria-hidden','false');}document.querySelectorAll('[data-close-admin-bulk]').forEach(function(btn){btn.onclick=closeAdminBulkCreate;});}
-function closeAdminBulkCreate(){const sheet=document.getElementById('adminBulkCreateSheet');if(sheet){sheet.classList.add('hidden');sheet.setAttribute('aria-hidden','true');}}
-function adminNextModuleCardId(){let n=moduleCards().length+1,id='mc-'+String(n).padStart(3,'0');while(moduleCards().some(function(c){return c.id===id;})){n++;id='mc-'+String(n).padStart(3,'0');}return id;}
-function submitAdminBulkCreate(){const selected=[...document.querySelectorAll('[data-admin-bulk-module]:checked')].map(function(input){return SAMPLE_MODULES[Number(input.getAttribute('data-admin-bulk-module'))];}).filter(Boolean);if(!selected.length){alert('생성할 Module을 선택하세요.');return;}const projectId=document.getElementById('adminBulkProject')?.value||'proj-001',worker=document.getElementById('adminBulkWorker')?.value||null,due=document.getElementById('adminBulkDueDate')?.value||'';selected.forEach(function(m){moduleCards().push({id:adminNextModuleCardId(),projectId:projectId,spec:m.spec,specCode:m.specCode,dial:m.dial,module:m.module,chain:m.chain,step:m.step,gateRef:m.gateRef,status:'pending',assignedTo:worker||null,assignedBy:'admin-001',mhEstimate:m.mhEstimate,mhActual:0,createdAt:adminTodayText(),dueDate:due,attachments:[],comments:[],workLogs:[],qcChecklist:(m.qcChecklist||[]).map(function(q){return {label:q.label,passed:!!q.passed};})});});closeAdminBulkCreate();_adminSelectedCardId=moduleCards()[moduleCards().length-1]?.id||_adminSelectedCardId;adminAfterCardMutation(selected.length+'건의 ModuleCard가 생성되었습니다','ok');}
+const _adminBulkSheet = window.ORDO_UI_COMPONENTS.SheetController('adminBulkCreateSheet');
+function openAdminBulkCreate(){
+  renderAdminBulkCreate();
+  _adminBulkSheet.open();
+  _adminBulkSheet.bindClose('[data-close-admin-bulk]', closeAdminBulkCreate);
+}
+function closeAdminBulkCreate(){
+  _adminBulkSheet.close();
+}
+/* Legacy direct-mutation submitAdminBulkCreate (and its adminNextModuleCardId helper)
+   removed in round 7 — lifecycle.createAdminCards is the only creation path. */
+function submitAdminBulkCreate(){
+  const selected = [...document.querySelectorAll('[data-admin-bulk-module]:checked')]
+    .map(function(input){ return SAMPLE_MODULES[Number(input.getAttribute('data-admin-bulk-module'))]; })
+    .filter(Boolean);
+  if (!selected.length) {
+    alert('생성할 Module을 선택하세요.');
+    return;
+  }
+
+  const projectId = document.getElementById('adminBulkProject')?.value || 'proj-001';
+  const worker = document.getElementById('adminBulkWorker')?.value || null;
+  const due = document.getElementById('adminBulkDueDate')?.value || '';
+  const created = window.ORDO_MODULE_CARD_LIFECYCLE.createAdminCards(selected, {
+    projectId: projectId,
+    assignedTo: worker || null,
+    dueDate: due
+  });
+
+  closeAdminBulkCreate();
+  _adminSelectedCardId = created[created.length - 1]?.id || _adminSelectedCardId;
+  adminAfterCardMutation(created.length + '건의 ModuleCard가 생성되었습니다', 'ok');
+}
+
 function renderAdminCardsScreen(){renderAdminCards();}
 function renderAdminTeamScreen(){renderAdminTeam();}

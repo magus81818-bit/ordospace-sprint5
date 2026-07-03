@@ -3,3 +3,6 @@ vercel-*.png
 dist-react/
 *.log
 node_modules/
+
+.vercel
+.env*
