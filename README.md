@@ -28,6 +28,20 @@ Current canonical screens are defined in `app/config/app.config.js`.
 
 Legacy room routes such as `project-room`, `action-room`, and `report-room` are aliases only. They should not be restored as live screens unless the product direction changes.
 
+## Demo Login
+
+The `auth` screen uses a mock login: the password field is not validated, and
+the role is resolved from the email only (`resolveRoleFromAccount` in
+`app/services/session.service.js`), in this order:
+
+- local part contains `worker` / `partner` / `engineer` → **worker**
+- local part contains `admin`, or domain is `@ordo.systems` → **admin**
+- anything else → **client**
+
+Examples: `admin@ordo.systems` → admin, `worker@ordo.systems` and
+`worker@example.com` → worker, `client@example.test` → client. Emails matching
+`fail`, `wrong`, or `invalid` trigger the login error state instead.
+
 ## Build
 
 Install pinned dependencies:
