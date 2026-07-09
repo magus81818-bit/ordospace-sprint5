@@ -67,8 +67,8 @@ function setActiveRoleAndGoHome(role) {
 function resolveRoleFromAccount(email) {
   const value = String(email || '').toLowerCase();
   const localPart = value.split('@')[0] || '';
-  if (localPart.includes('admin') || value.endsWith('@ordo.systems')) return 'admin';
   if (localPart.includes('worker') || localPart.includes('partner') || localPart.includes('engineer')) return 'worker';
+  if (localPart.includes('admin') || value.endsWith('@ordo.systems')) return 'admin';
   return 'client';
 }
 
