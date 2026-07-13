@@ -5,4 +5,6 @@ chrome-headless-profile*
 *.png
 *.md
 HARNESS_ENGINEERING_REPORT.md
+dist-react
+react-mvp
 QA_REPORT_FEEDBACK_ITEMS_1_5.md

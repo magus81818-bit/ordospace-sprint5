@@ -110,6 +110,7 @@ function parseArgs(argv) {
     url: DEFAULT_URL,
     chrome: '',
     keepOpen: false,
+    lifecycleQa: false,
     runtimeQa: false,
   };
 
@@ -131,6 +132,10 @@ function parseArgs(argv) {
     }
     if (arg === '--runtime-qa') {
       args.runtimeQa = true;
+      continue;
+    }
+    if (arg === '--lifecycle-qa') {
+      args.lifecycleQa = true;
       continue;
     }
     if (arg === '--help' || arg === '-h') {
@@ -160,6 +165,7 @@ function printHelp() {
     '  --chrome <path>   Explicit Chrome/Edge executable path.',
     '  --keep-open       Leave the browser open for manual inspection.',
     '  --runtime-qa      Also run window.ORDO_QA.run() after route checks.',
+    '  --lifecycle-qa    Also mutate a ModuleCard, reload, and verify persistence.',
   ].join('\n'));
 }
 
@@ -610,6 +616,70 @@ async function runRuntimeQaCheck(cdp) {
   return evaluate(cdp, script);
 }
 
+async function runLifecyclePersistenceCheck(cdp) {
+  const marker = `persistence-qa-${Date.now()}`;
+  const mutate = await evaluate(cdp, `
+    (() => {
+      const service = window.ORDO_MODULE_CARD_LIFECYCLE;
+      if (!service) return { ok: false, reason: 'window.ORDO_MODULE_CARD_LIFECYCLE missing' };
+      window.localStorage.removeItem(service.STORAGE_KEY);
+      const card = window.ORDO_MODULE_CARDS.find(item => item.id === 'mc-005');
+      if (!card) return { ok: false, reason: 'mc-005 missing' };
+      card.status = 'in_progress';
+      card.assignedTo = 'worker-001';
+      card.qcChecklist = Array.isArray(card.qcChecklist) && card.qcChecklist.length
+        ? card.qcChecklist
+        : [{ label: 'Persistence QA', passed: false }];
+      card.qcChecklist.forEach((_, index) => service.updateQc(card, index, true));
+      service.addWorkLog(card, ${JSON.stringify(marker)}, 'worker-001');
+      const submitted = service.submitWorkerReview(card, 'worker-001', 'Persistence QA review request');
+      service.persist();
+      const stored = JSON.parse(window.localStorage.getItem(service.STORAGE_KEY) || '{}');
+      return {
+        ok: submitted.status === 'review' && Array.isArray(stored.cards),
+        reason: '',
+        marker: ${JSON.stringify(marker)},
+        statusBeforeReload: submitted.status,
+        storedCardsBeforeReload: Array.isArray(stored.cards) ? stored.cards.length : 0
+      };
+    })()
+  `);
+
+  if (!mutate.ok) return mutate;
+
+  await cdp.send('Page.reload', { ignoreCache: true });
+  await waitUntil('document readiness after lifecycle reload', async () => {
+    const readyState = await evaluate(cdp, 'document.readyState');
+    return readyState === 'interactive' || readyState === 'complete';
+  }, READY_TIMEOUT_MS);
+  await waitUntil('lifecycle service after reload', async () => {
+    return !!(await evaluate(cdp, '!!window.ORDO_MODULE_CARD_LIFECYCLE && Array.isArray(window.ORDO_MODULE_CARDS)'));
+  }, READY_TIMEOUT_MS);
+
+  return evaluate(cdp, `
+    (() => {
+      const service = window.ORDO_MODULE_CARD_LIFECYCLE;
+      const card = window.ORDO_MODULE_CARDS.find(item => item.id === 'mc-005');
+      const marker = ${JSON.stringify(marker)};
+      const stored = JSON.parse(window.localStorage.getItem(service.STORAGE_KEY) || '{}');
+      const markerFound = !!card && (card.workLogs || []).some(log => log.text === marker);
+      const ok = !!card &&
+        card.status === 'review' &&
+        markerFound &&
+        Array.isArray(stored.cards) &&
+        stored.cards.some(item => item.id === 'mc-005' && item.status === 'review');
+      return {
+        ok,
+        reason: ok ? '' : 'ModuleCard mutation did not survive reload',
+        marker,
+        statusAfterReload: card ? card.status : null,
+        markerFound,
+        storageInfo: service.storageInfo()
+      };
+    })()
+  `);
+}
+
 async function runSmoke(args) {
   const browserPath = findBrowser(args.chrome);
   const port = await getFreePort();
@@ -688,9 +758,21 @@ async function runSmoke(args) {
       }));
     }
 
+    let lifecycleQa = null;
+    if (args.lifecycleQa) {
+      lifecycleQa = await waitUntil('ModuleCard lifecycle persistence QA', async () => {
+        const value = await runLifecyclePersistenceCheck(cdp);
+        return value.ok ? value : false;
+      }, ROUTE_TIMEOUT_MS).catch(error => ({
+        ok: false,
+        reason: error.message,
+      }));
+    }
+
     const failures = [
       ...checks.filter(check => !check.ok).map(check => `${check.name}: ${check.reason}`),
       ...(runtimeQa && !runtimeQa.ok ? runtimeQa.failures.map(message => `runtime QA: ${message}`) : []),
+      ...(lifecycleQa && !lifecycleQa.ok ? [`lifecycle QA: ${lifecycleQa.reason}`] : []),
       ...runtimeExceptions.map(message => `runtime exception: ${message}`),
       ...logErrors.map(message => `console error: ${message}`),
     ];
@@ -702,6 +784,7 @@ async function runSmoke(args) {
       checkedAt: new Date().toISOString(),
       routes: checks,
       runtimeQa,
+      lifecycleQa,
       runtimeExceptions,
       logErrors,
       failures,
@@ -709,7 +792,7 @@ async function runSmoke(args) {
 
     console.log(JSON.stringify(summary, null, 2));
     if (summary.ok) {
-      console.log(`Smoke check passed: ${checks.length} routes${runtimeQa ? `, runtime QA ${runtimeQa.passed}/${runtimeQa.total}` : ''}.`);
+      console.log(`Smoke check passed: ${checks.length} routes${runtimeQa ? `, runtime QA ${runtimeQa.passed}/${runtimeQa.total}` : ''}${lifecycleQa ? ', lifecycle persistence QA' : ''}.`);
       return 0;
     }
     console.error(`Smoke check failed: ${failures.length} issue(s).`);
